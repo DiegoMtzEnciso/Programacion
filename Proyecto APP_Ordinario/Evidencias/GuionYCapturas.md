@@ -27,8 +27,10 @@ Tómalas desde el celular con el APK, o en Chrome con `flutter run -d chrome`.
 | 10 | `10_modo_oscuro.png` | Lista "Mis libros" en modo oscuro | Toca el botón de luna en la barra superior. |
 | 11 | `11_respaldo_local.png` | Aviso "…datos del respaldo local (libros_ejemplo.json)" con la fecha llena | En modo avión, busca "El principito". |
 | 12 | `12_inicio.png` | Pantalla "Inicio" con la presentación, el contador y los accesos | Inicia sesión con el usuario de prueba. |
+| 13 | `13_registro.png` | Hoja "Crear cuenta nueva" con los 4 campos llenos | En el login, toca "Crear cuenta nueva". |
+| 14 | `14_perfil.png` | "Mi perfil" con los datos de la cuenta y el bloque para cambiar la contraseña | Toca el icono de persona del `AppBar`. |
 
-Las capturas 8 a 12 no estaban en la lista original, pero el Documento Técnico usa la 8 y la 9, la 10 y la 11 muestran el tema oscuro y el respaldo, y la 12 la pantalla de inicio.
+Las capturas 8 a 14 no estaban en la lista original, pero el Documento Técnico usa la 8 y la 9, la 10 y la 11 muestran el tema oscuro y el respaldo, la 12 la pantalla de inicio, y la 13 y la 14 el registro y el perfil.
 
 ## Guion del video (3 minutos)
 

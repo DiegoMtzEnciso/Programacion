@@ -112,6 +112,10 @@ Desarrollar una aplicación en Flutter que permita administrar un catálogo de l
 | RF-15 | Cambiar entre tema claro y oscuro con un clic desde cualquier pantalla. |
 | RF-16 | Mostrar después del login una pantalla de inicio que presente el proyecto y dé acceso a sus funciones principales. |
 | RF-17 | Rechazar en la base de datos clasificaciones fuera de las 6 permitidas y fechas que no sean `yyyy-MM-dd`. |
+| RF-18 | Iniciar sesión contra la tabla `usuarios` de SQLite; el usuario demo siempre existe. |
+| RF-19 | Registrar cuentas nuevas con nombre, correo válido y único, y contraseña de mínimo 6 caracteres. |
+| RF-20 | En "Mi perfil", editar nombre y correo y cambiar la contraseña (actual, nueva y confirmación), con persistencia en SQLite. |
+| RF-21 | Sin efecto de estiramiento ni brillo al llegar al final de una lista (overscroll). |
 
 ## 7.2 Requerimientos no funcionales
 
@@ -141,6 +145,11 @@ flowchart LR
     E -- Eliminar / Cancelar --> B
     B -- atrás --> I
     I -- Cerrar sesión --> A
+    A -- Crear cuenta nueva --> R[Registro<br>hoja inferior]
+    R -- cuenta creada --> A
+    I -- Mi perfil --> P[PerfilScreen]
+    B -- Mi perfil --> P
+    P -- Cerrar sesión --> A
     B -- Cerrar sesión --> A
 ```
 
@@ -214,7 +223,22 @@ Es la primera pantalla después del login. Tiene:
 
 Al volver de cualquier módulo el contador se actualiza. Si se agregó un libro, aparece el aviso "Libro agregado".
 
-### 9.4 Lista vacía
+### 9.4 Crear cuenta nueva
+![Registro](../Evidencias/Capturas/13_registro.png)
+
+El enlace "Crear cuenta nueva" del login abre una hoja inferior con nombre, correo, contraseña y confirmación. Si el correo ya existe aparece "Ese correo ya está registrado". Al terminar, la hoja se cierra, el login queda con el correo nuevo y aparece el aviso "Cuenta creada. Escribe tu contraseña para entrar."
+
+### 9.5 Mi perfil
+![Perfil](../Evidencias/Capturas/14_perfil.png)
+
+Se abre con el icono de persona del `AppBar` (en Inicio y en Mis libros) o con la tarjeta "Mi perfil" de Inicio. Tiene:
+- un encabezado con las iniciales, el nombre y el correo;
+- **Datos de la cuenta:** nombre y correo, con el botón "Guardar cambios";
+- **Cambiar contraseña:** la actual, la nueva (mínimo 6 caracteres y distinta de la actual) y su confirmación, con el botón "Actualizar contraseña".
+
+Cada acción muestra su indicador de carga y un aviso de éxito o de error.
+
+### 9.6 Lista vacía
 ![Lista vacía](../Evidencias/Capturas/03_lista_vacia.png)
 
 En el `AppBar` están "Mis libros", el botón de tema y el de cerrar sesión. Debajo van:
@@ -224,7 +248,7 @@ En el `AppBar` están "Mis libros", el botón de tema y el de cerrar sesión. De
 
 Si se borraron todos los libros aparece "No hay libros, agrega el primero" con el botón "Agregar libro". La primera vez la lista no está vacía porque trae los 5 libros precargados. El botón flotante "Agregar libro" siempre está visible.
 
-### 9.5 Lista con libros
+### 9.7 Lista con libros
 ![Lista con libros](../Evidencias/Capturas/04_lista_con_libros.png)
 
 Cada libro es una tarjeta con:
@@ -234,7 +258,7 @@ Cada libro es una tarjeta con:
 
 Tocar la tarjeta también abre la edición. La lista va ordenada por título. La búsqueda y el chip se aplican juntos en una consulta SQL (`buscarLibros`), y el encabezado indica "Mostrando X de N libros". Si no hay coincidencias aparece "Ningún libro coincide con la búsqueda" con el botón "Limpiar filtros".
 
-### 9.6 Agregar libro con búsqueda en la API
+### 9.8 Agregar libro con búsqueda en la API
 ![Agregar con API](../Evidencias/Capturas/05_agregar_busqueda_api.png)
 
 El formulario está dividido en tres tarjetas de vidrio:
@@ -246,20 +270,20 @@ El botón "Guardar" queda fijo al pie. El aviso dice de dónde vinieron los dato
 - "Autor y editorial obtenidos de Open Library".
 - "Sin conexión o sin resultados en Open Library: datos del respaldo local (libros_ejemplo.json)". En este caso también se llena la fecha de edición.
 
-### 9.7 Validaciones del formulario
+### 9.9 Validaciones del formulario
 ![Validaciones](../Evidencias/Capturas/08_formulario_validaciones.png)
 
-### 9.8 Selector de fecha
+### 9.10 Selector de fecha
 ![Selector de fecha](../Evidencias/Capturas/09_selector_fecha.png)
 
 Los días posteriores a la fecha actual aparecen deshabilitados.
 
-### 9.9 Editar libro
+### 9.11 Editar libro
 ![Editar](../Evidencias/Capturas/06_editar.png)
 
 El mismo formulario con el título "Editar libro" y los datos precargados.
 
-### 9.10 Eliminar con confirmación
+### 9.12 Eliminar con confirmación
 ![Eliminar](../Evidencias/Capturas/07_eliminar_confirmacion.png)
 
 # 10. Arquitectura y estructura
@@ -315,13 +339,15 @@ pequena_app_biblioteca/
 │   ├── widgets/
 │   │   └── glass.dart                 GlassCard, GlassBackground, ThemeToggleButton, GlassThemeTransition
 │   ├── models/
-│   │   └── libro.dart                 Modelo Libro
+│   │   ├── libro.dart                 Modelo Libro
+│   │   └── usuario.dart               Modelo Usuario (sin contraseña) y sesionActual
 │   ├── services/
 │   │   ├── database_helper.dart       CRUD, búsqueda/filtro y precarga en SQLite
 │   │   └── api_service.dart           Consumo de Open Library y respaldo local
 │   └── screens/
 │       ├── login_screen.dart          Inicio de sesión y cerrarSesion()
 │       ├── inicio_screen.dart         Presentación del proyecto y accesos
+│       ├── perfil_screen.dart         Mi perfil: datos y contraseña
 │       ├── libros_screen.dart         Lista, buscador, eliminar
 │       └── libro_form_screen.dart     Agregar / editar
 ├── assets/
@@ -431,6 +457,26 @@ CREATE TABLE libros (
 | fechaEdicion | TEXT | NOT NULL (`yyyy-MM-dd`) |
 
 La fecha se guarda como texto ISO (`yyyy-MM-dd`), por lo que también se puede ordenar y comparar como cadena.
+
+## 11.3 Tabla `usuarios`
+
+```sql
+CREATE TABLE IF NOT EXISTS usuarios (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nombre TEXT NOT NULL,
+  correo TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL
+)
+```
+
+| Columna | Tipo | Restricción | Contenido |
+|---|---|---|---|
+| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Identificador |
+| nombre | TEXT | NOT NULL | Nombre visible |
+| correo | TEXT | NOT NULL UNIQUE | Se guarda en minúsculas y sin espacios, así que "Demo@UCol.mx" y "demo@ucol.mx" son el mismo |
+| password | TEXT | NOT NULL | `sal$sha256(sal:contraseña)`; la contraseña nunca se guarda en texto plano |
+
+La contraseña se guarda como huella SHA-256 con una sal aleatoria de 16 bytes por usuario (paquete `crypto`). Para verificarla se recalcula la huella con la misma sal. Es un nivel adecuado para un proyecto escolar; en una app con cuentas reales se usaría un algoritmo lento como bcrypt o Argon2. La clase `Usuario` sólo expone `id`, `nombre` y `correo`, así que la contraseña nunca sale de `DatabaseHelper`. El usuario con la sesión abierta está en `sesionActual` (`ValueNotifier<Usuario?>`).
 
 # 12. Consumo de API
 
@@ -568,6 +614,20 @@ Como sólo corre al crear o actualizar la base, si el usuario borra todos sus li
 
 **Errores al abrir la base.** Si la apertura falla, se descarta el `Future` guardado para que el siguiente intento vuelva a abrirla.
 
+**Versiones de la base.**
+- **v1:** tabla `libros`.
+- **v2:** precarga de libros.
+- **v3:** tabla `usuarios`.
+
+`onUpgrade` aplica sólo los pasos que faltan: una base v2, como la del emulador, recibe la tabla de usuarios sin perder sus libros. En cada apertura, `onOpen` inserta el usuario demo con `ConflictAlgorithm.ignore`; como `correo` es `UNIQUE`, nunca se duplica.
+
+| Función de usuarios | Qué hace | Errores (`ErrorUsuario`) |
+|---|---|---|
+| `registrarUsuario(nombre, correo, password)` | Inserta la cuenta con la contraseña cifrada | Nombre vacío, correo inválido o ya registrado, contraseña de menos de 6 caracteres |
+| `autenticarUsuario(correo, password)` | Busca el correo y compara la huella | Devuelve `null` si no coinciden |
+| `actualizarUsuario(id, nombre, correo)` | `UPDATE` de nombre y correo | El correo pertenece a otro usuario |
+| `cambiarPassword(id, actual, nueva)` | Verifica la actual y hace `db.update('usuarios', {'password': …})` | La actual no coincide, o la nueva tiene menos de 6 caracteres |
+
 | Función | Operación SQL | Devuelve |
 |---|---|---|
 | `insertLibro(Libro libro)` | `INSERT INTO libros` | id generado |
@@ -613,7 +673,10 @@ Las consultas usan parámetros (`whereArgs`) en lugar de concatenar texto, lo qu
 | Correo | Expresión regular `^[\w.+-]+@[\w-]+(\.[\w-]+)+$` | "Formato de correo no válido" |
 | Contraseña | Obligatoria | "La contraseña es obligatoria" |
 | Contraseña | Longitud ≥ 6 | "Mínimo 6 caracteres" |
-| Ambos | Deben ser `demo@ucol.mx` / `Demo1234` | "Correo o contraseña incorrectos" |
+| Ambos | `autenticarUsuario` debe encontrar el correo en la tabla `usuarios` con esa contraseña | "Correo o contraseña incorrectos" |
+| — | Error al consultar SQLite | "No se pudo consultar la base de datos. Inténtalo de nuevo." |
+
+Registro y perfil: nombre obligatorio, correo con el mismo formato, contraseña de mínimo 6 caracteres, confirmación igual a la nueva y nueva distinta de la actual. Cada campo se valida al escribir en él (`autovalidateMode` por campo), así que no aparecen errores en campos que el usuario todavía no ha tocado.
 
 ## 14.2 Formulario de libro
 
@@ -647,8 +710,8 @@ Las pruebas se ejecutaron el 2026-12-10 en la versión web (navegador Chromium) 
 | Tipo | Herramienta | Resultado |
 |---|---|---|
 | Análisis estático | `flutter analyze` | No issues found |
-| Pruebas automatizadas (modelo, reglas de la BD, validadores de login y formulario) | `flutter test` | All tests passed (5/5) |
-| Pruebas funcionales | Navegador y emulador Android (APK release), manual | 28 de 28 casos aprobados |
+| Pruebas automatizadas (modelo, reglas de la BD, validadores y usuarios contra SQLite real) | `flutter test` | All tests passed (10/10) |
+| Pruebas funcionales | Navegador y emulador Android (APK release), manual | 35 de 35 casos aprobados |
 
 Resumen de la matriz:
 
@@ -682,8 +745,15 @@ Resumen de la matriz:
 | CP-26 | Guardar con varios toques seguidos | Sí |
 | CP-27 | Aviso al agregar y eliminar | Sí |
 | CP-28 | Pruebas automatizadas | Sí |
+| CP-29 | Login con el usuario demo desde SQLite | Sí |
+| CP-30 | Crear cuenta nueva | Sí |
+| CP-31 | Login con la cuenta nueva | Sí |
+| CP-32 | Cambiar contraseña en Mi perfil | Sí |
+| CP-33 | Contraseña vieja rechazada y nueva aceptada | Sí |
+| CP-34 | Sin errores prematuros en los formularios | Sí |
+| CP-35 | Sin estiramiento al hacer scroll | Sí |
 
-Pruebas automatizadas (`test/widget_test.dart`, 5 pruebas):
+Pruebas automatizadas (10 pruebas: 5 en `test/widget_test.dart` y 5 en `test/usuarios_test.dart`, que usa SQLite real mediante `sqflite_common_ffi`):
 
 | Prueba | Qué comprueba |
 |---|---|
@@ -692,6 +762,11 @@ Pruebas automatizadas (`test/widget_test.dart`, 5 pruebas):
 | `Login valida campos y credenciales` | Mensajes de campos vacíos, correo inválido, contraseña corta y credenciales incorrectas; "Usar" llena los campos |
 | `Formulario exige todos los campos antes de guardar` | Los 5 mensajes de obligatorio y el aviso "Revisa los campos marcados en rojo" |
 | `Editar un libro con clasificación inválida no rompe el formulario` | El formulario abre sin errores y no muestra el valor inválido |
+| `El usuario demo existe una sola vez y la contraseña no se guarda en texto` | Login demo, correo sin importar mayúsculas, contraseña incorrecta, no se duplica al reabrir y la columna `password` no contiene "Demo1234" |
+| `Registrar valida correo repetido y contraseña corta` | Registro y login de la cuenta nueva; rechaza correo repetido, contraseña corta y correo inválido |
+| `Actualizar perfil no permite el correo de otro usuario` | Rechaza el correo del demo; tras el cambio, sólo funciona el correo nuevo |
+| `Cambiar contraseña verifica la actual y persiste al reabrir` | Rechaza la actual incorrecta y la nueva corta; tras cerrar y reabrir la base, sólo funciona la nueva |
+| `Una base v2 (sin usuarios) migra a v3 sin perder libros` | Conserva el libro existente y crea el usuario demo |
 
 ```dart
 test('La BD sólo acepta las 6 clasificaciones y fechas yyyy-MM-dd', () {
@@ -715,6 +790,7 @@ Se utilizó **Claude Code** (Anthropic) como asistente de programación. La IA g
 | P-04 | La prueba de plantilla rompía `flutter analyze` | Prueba del modelo |
 | P-05 | Entregables finales | APK, Git, documentación; se agregó el permiso INTERNET |
 | P-06 | Rediseño de la interfaz (UI/UX) | Tema Material 3, tarjetas, chips de filtro y formulario por secciones, sin cambiar la lógica |
+| P-09 | Usuarios en SQLite y scroll sin estiramiento | Tabla `usuarios` (v3), registro, login real, Mi perfil, cambio de contraseña con huella SHA-256 y `ScrollBehavior` global |
 | P-08 | Auditoría contra el Segundo Instrumento y correcciones | Pantalla de inicio, guardado sin duplicados, manejo de errores de BD, integridad de clasificación y 5 pruebas automatizadas |
 | P-07 | Refactor con tema claro/oscuro y glass crossfade | Temas con `ValueNotifier`, superficies de vidrio, precarga, búsqueda/filtro en SQL y fuente de los datos de la API |
 
@@ -735,6 +811,9 @@ El detalle de cada prompt (problema planteado, respuesta, modificaciones, verifi
 | 9 | Tocar "Guardar" varias veces podía insertar el libro dos veces | El botón seguía activo mientras se guardaba | Estado `_guardando` que desactiva el botón; en el emulador, tres toques seguidos crearon un solo registro |
 | 10 | Si SQLite fallaba, la lista se quedaba cargando para siempre | `_cargar` no capturaba errores | `try/catch` con estado de error y "Reintentar"; avisos de error al guardar o eliminar |
 | 11 | La clasificación sólo se limitaba en la interfaz | La tabla no tenía restricción | Validación en `DatabaseHelper` y `CHECK` en la tabla para bases nuevas |
+| 12 | En el registro, la tecla "Siguiente" saltaba de la contraseña al botón del ojo y se perdía lo escrito | El botón del ojo también recibía el foco | `FocusNode(skipTraversal: true)` en el botón del ojo (registro y perfil) |
+| 13 | Aparecían errores en campos que el usuario no había tocado ("La contraseña es obligatoria", "Las contraseñas no coinciden") | La validación automática estaba en el `Form`, que valida todos los campos cuando cambia cualquiera | Validación automática en cada `TextFormField` |
+| 14 | Guardar contraseñas legibles en SQLite sería un riesgo | La columna `password` es texto | Huella SHA-256 con sal aleatoria por usuario |
 
 # 18. Conclusiones
 

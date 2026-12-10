@@ -5,7 +5,9 @@ import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import 'libro_form_screen.dart';
 import 'libros_screen.dart';
+import '../models/usuario.dart';
 import 'login_screen.dart';
+import 'perfil_screen.dart';
 
 /// Pantalla de inicio: presenta el proyecto y da acceso a sus funciones.
 class InicioScreen extends StatefulWidget {
@@ -54,6 +56,12 @@ class _InicioScreenState extends State<InicioScreen> {
       appBar: AppBar(
         title: const Text('Inicio'),
         actions: [
+          IconButton(
+            tooltip: 'Mi perfil',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const PerfilScreen())),
+          ),
           const ThemeToggleButton(),
           IconButton(
             tooltip: 'Cerrar sesión',
@@ -93,6 +101,18 @@ class _InicioScreenState extends State<InicioScreen> {
                       'Registra un libro y autocompleta sus datos desde Open Library.',
                   alTocar: () =>
                       _abrir(const LibroFormScreen(), aviso: 'Libro agregado'),
+                ),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<Usuario?>(
+                  valueListenable: sesionActual,
+                  builder: (context, usuario, _) => _Acceso(
+                    icono: Icons.account_circle_outlined,
+                    titulo: 'Mi perfil',
+                    detalle: usuario == null
+                        ? 'Edita tus datos y cambia tu contraseña.'
+                        : '${usuario.nombre} · ${usuario.correo}',
+                    alTocar: () => _abrir(const PerfilScreen()),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 ValueListenableBuilder<ThemeMode>(

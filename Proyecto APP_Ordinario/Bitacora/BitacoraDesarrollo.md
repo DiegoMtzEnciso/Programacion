@@ -25,6 +25,7 @@
 | 2026-12-10 | Refactor: tema claro/oscuro con glass crossfade, precarga, búsqueda/filtro en SQL y fuente de los datos de la API | Diego Martínez con Claude Code | Claude Code, navegador Chromium, Flutter CLI | `flutter analyze` sin problemas, APK release compilado, flujo probado en ambos temas (P-07) |
 | 2026-12-10 | Auditoría contra el Segundo Instrumento | Diego Martínez con Claude Code | Claude Code, `flutter analyze`, `git` | Tabla de auditoría; faltaba la pantalla de inicio y había 2 errores de robustez (P-08) |
 | 2026-12-10 | Correcciones de la auditoría: pantalla de inicio, guardado sin duplicados, errores de BD, integridad y pruebas | Diego Martínez con Claude Code | Claude Code, Flutter, emulador Android | 5/5 pruebas, APK release y casos CP-10, CP-17 y CP-25 a CP-27 aprobados en el emulador |
+| 2026-12-10 | Usuarios en SQLite (registro, login, perfil, cambio de contraseña) y scroll sin estiramiento | Diego Martínez con Claude Code | Claude Code, Flutter, `sqflite_common_ffi`, emulador Android | 10/10 pruebas; registro, cambio de contraseña y login con la contraseña nueva verificados en el emulador (P-09) |
 
 ## 2. Registro de prompts de IA
 
@@ -126,3 +127,22 @@ Los prompts P-02, P-03 y P-04 no fueron mensajes nuevos: son iteraciones dentro 
   - `flutter analyze` sin problemas, `flutter test` 5/5 y `flutter build apk --release`.
   - En el emulador Android con el APK release: pantalla de inicio; agregar con el respaldo en modo avión (CP-10); tres toques a "Guardar" que crearon un solo libro (CP-26); persistencia tras `am force-stop` (CP-17); eliminar con aviso (CP-27); tema oscuro.
 - **Qué se aprendió:** Auditar contra la rúbrica antes de entregar revela huecos que las pruebas del flujo feliz no muestran. La robustez (doble toque, fallos de la base) también es parte de la retroalimentación al usuario.
+
+### P-09. Usuarios en SQLite y scroll sin estiramiento
+
+- **Problema planteado:** "Actualiza la aplicación… para aplicar exactamente estos dos cambios…":
+  1. un `ScrollBehavior` global sin estiramiento de overscroll;
+  2. una tabla `usuarios` en SQLite con el demo siempre presente, más `registrarUsuario`, `autenticarUsuario`, `actualizarUsuario` y `cambiarPassword`, login real, registro y una pantalla de perfil.
+- **Respuesta de la IA:**
+  - **Scroll:** `_SinEstiramiento` (un `MaterialScrollBehavior` cuyo `buildOverscrollIndicator` devuelve `child`).
+  - **Base de datos:** pasa a la versión 3, con la tabla `usuarios` creada en `onCreate` y en `onUpgrade`, y el demo insertado con `ConflictAlgorithm.ignore` en `onOpen`.
+  - **Usuarios:** los 4 métodos con `ErrorUsuario`, el modelo `Usuario` y `sesionActual`.
+  - **Pantallas:** login asíncrono, registro en hoja inferior, `perfil_screen.dart` y accesos a "Mi perfil" en Inicio y en Mis libros.
+  - **Seguridad:** propuso guardar la contraseña como huella SHA-256 con sal (paquete `crypto`, que ya venía como dependencia transitiva) en lugar de texto plano.
+- **Modificaciones realizadas:** al probar en el emulador aparecieron dos problemas de UX que se corrigieron:
+  - la tecla "Siguiente" del registro saltaba al botón del ojo (`skipTraversal`);
+  - aparecían errores en campos no tocados (validación por campo en lugar de por formulario).
+- **Cómo se verificó:**
+  - `flutter analyze` sin problemas y 10/10 pruebas, 5 de ellas contra SQLite real (registro, login, perfil, persistencia de la contraseña al reabrir y migración v2 → v3).
+  - En el emulador con el APK release: crear una cuenta; entrar con ella; cambiar la contraseña; comprobar que la vieja se rechaza y la nueva entra; login demo; arrastrar más allá del inicio de la lista sin estiramiento.
+- **Qué se aprendió:** Las pruebas del navegador o con datos fijos no detectan problemas de teclado y foco; hay que probar con el teclado real. Además, guardar contraseñas sin cifrar es un error aunque la app sea local.

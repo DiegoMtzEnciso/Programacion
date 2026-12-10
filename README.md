@@ -8,6 +8,7 @@ Alumno: Diego Emiliano Martínez Enciso (20215319).
 ## Funcionalidades
 
 - Inicio de sesión con validación de correo y contraseña (usuario de prueba local).
+- Usuarios en SQLite: crear cuenta, iniciar sesión, editar nombre y correo, y cambiar la contraseña desde "Mi perfil". Las contraseñas se guardan como huella SHA-256 con sal.
 - Pantalla de inicio con la presentación del proyecto, el contador de libros y accesos a "Mis libros", "Agregar libro" y el cambio de tema.
 - Lista de libros en tarjetas (título, autor, editorial, fecha y clasificación), con buscador por título y filtro por clasificación hechos en SQL.
 - Al crear la base por primera vez se precargan los 5 libros de `assets/libros_ejemplo.json`.
@@ -23,7 +24,7 @@ Alumno: Diego Emiliano Martínez Enciso (20215319).
 - Para Android: Android SDK y un dispositivo o emulador
 - Para web: Google Chrome
 
-Dependencias (ya declaradas en `pubspec.yaml`): `sqflite`, `sqflite_common_ffi_web`, `path`, `http`.
+Dependencias (ya declaradas en `pubspec.yaml`): `sqflite`, `sqflite_common_ffi_web`, `path`, `http`, `crypto`; para pruebas, `sqflite_common_ffi`.
 
 ## Instalación
 
@@ -70,14 +71,17 @@ lib/
   theme/app_theme.dart           temaApp (ValueNotifier<ThemeMode>) y temas
   widgets/glass.dart             GlassCard, GlassBackground, ThemeToggleButton, GlassThemeTransition
   models/libro.dart              Modelo Libro: toMap, fromMap, fromJson
+  models/usuario.dart            Modelo Usuario y sesionActual
   services/database_helper.dart  SQLite: precarga, insertLibro, getLibros, buscarLibros, updateLibro, deleteLibro
   services/api_service.dart      Open Library: buscarLibroPorTitulo (+ respaldo local)
   screens/login_screen.dart      Inicio de sesión y cerrarSesion()
   screens/inicio_screen.dart     Presentación del proyecto y accesos a los módulos
+  screens/perfil_screen.dart     Mi perfil: datos de la cuenta y cambio de contraseña
   screens/libros_screen.dart     Lista, buscador y eliminación
   screens/libro_form_screen.dart Formulario para agregar y editar
 assets/libros_ejemplo.json       5 libros de precarga y respaldo sin internet
 web/sqlite3.wasm, sqflite_sw.js  Motor SQLite para la versión web
 test/widget_test.dart            5 pruebas: modelo, reglas de la BD y validadores de login y formulario
+test/usuarios_test.dart          5 pruebas de usuarios contra SQLite real (sqflite_common_ffi)
 Proyecto APP_Ordinario/          Entregables: documentación, bitácora, pruebas y evidencias
 ```

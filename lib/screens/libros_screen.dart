@@ -4,7 +4,9 @@ import '../models/libro.dart';
 import '../services/database_helper.dart';
 import '../widgets/glass.dart';
 import 'libro_form_screen.dart';
+import '../models/usuario.dart';
 import 'login_screen.dart';
+import 'perfil_screen.dart';
 
 const _todas = 'Todas';
 
@@ -150,6 +152,12 @@ class _LibrosScreenState extends State<LibrosScreen> {
       appBar: AppBar(
         title: const Text('Mis libros'),
         actions: [
+          IconButton(
+            tooltip: 'Mi perfil',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const PerfilScreen())),
+          ),
           const ThemeToggleButton(),
           IconButton(
             tooltip: 'Cerrar sesión',
@@ -254,9 +262,16 @@ class _LibrosScreenState extends State<LibrosScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${_saludo()} 👋',
-                    style: tema.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700, color: esquema.onSurface)),
+                ValueListenableBuilder<Usuario?>(
+                  valueListenable: sesionActual,
+                  builder: (context, usuario, _) => Text(
+                      usuario == null
+                          ? '${_saludo()} 👋'
+                          : '${_saludo()}, ${usuario.nombre.split(' ').first} 👋',
+                      style: tema.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: esquema.onSurface)),
+                ),
                 Text(
                   _cargando
                       ? 'Cargando tu biblioteca…'

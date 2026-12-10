@@ -55,11 +55,8 @@ void main() {
     expect(find.text('Formato de correo no válido'), findsOneWidget);
     expect(find.text('Mínimo 6 caracteres'), findsOneWidget);
 
-    await tester.enterText(correo, 'otro@ucol.mx');
-    await tester.enterText(password, 'Incorrecta1');
-    await tester.tap(find.text('Entrar'));
-    await tester.pump();
-    expect(find.text('Correo o contraseña incorrectos'), findsOneWidget);
+    // Las credenciales incorrectas se prueban contra SQLite en usuarios_test.dart.
+    expect(find.text('Crear cuenta nueva'), findsOneWidget);
 
     await tester.tap(find.text('Usar'));
     await tester.pump();

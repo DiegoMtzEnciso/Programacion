@@ -29,9 +29,20 @@ class BibliotecaApp extends StatelessWidget {
         // MaterialApp mezcla los colores; GlassThemeTransition pone el vidrio encima.
         themeAnimationDuration: duracionTema,
         themeAnimationCurve: curvaTema,
+        scrollBehavior: const _SinEstiramiento(),
         builder: (context, child) => GlassThemeTransition(child: child!),
         home: const LoginScreen(),
       ),
     );
   }
+}
+
+/// Quita el estiramiento y el brillo de overscroll en todas las listas.
+class _SinEstiramiento extends MaterialScrollBehavior {
+  const _SinEstiramiento();
+
+  @override
+  Widget buildOverscrollIndicator(
+          BuildContext context, Widget child, ScrollableDetails details) =>
+      child;
 }
