@@ -1,0 +1,7 @@
+[
+  {"titulo": "Cien años de soledad", "autor": "Gabriel García Márquez", "editorial": "Sudamericana", "clasificacion": "Novela", "fechaEdicion": "1967-05-30"},
+  {"titulo": "El principito", "autor": "Antoine de Saint-Exupéry", "editorial": "Reynal & Hitchcock", "clasificacion": "Infantil", "fechaEdicion": "1943-04-06"},
+  {"titulo": "Harry Potter y la piedra filosofal", "autor": "J. K. Rowling", "editorial": "Salamandra", "clasificacion": "Juvenil", "fechaEdicion": "1999-03-01"},
+  {"titulo": "Breve historia del tiempo", "autor": "Stephen Hawking", "editorial": "Crítica", "clasificacion": "Ciencia", "fechaEdicion": "1988-04-01"},
+  {"titulo": "Cálculo de una variable", "autor": "James Stewart", "editorial": "Cengage Learning", "clasificacion": "Académica", "fechaEdicion": "2012-01-01"}
+]

@@ -1,0 +1,67 @@
+# Bitácora de desarrollo – Pequeña APP Biblioteca
+
+- **Materia:** Programación de aplicaciones, 5° A
+- **Institución:** Universidad de Colima, Facultad de Telemática
+- **Alumno:** Diego Emiliano Martínez Enciso (20215319)
+- **Asistente de IA:** Claude Code (Anthropic), en la app de escritorio de Claude
+
+## 1. Registro de actividades
+
+| Fecha | Actividad | Responsable | Herramienta | Resultado |
+|---|---|---|---|---|
+| 2026-12-10 | Crear el proyecto y agregar dependencias (`sqflite`, `path`, `http`) | Diego Martínez | Flutter CLI (`flutter create`, `flutter pub add`) | Proyecto base listo |
+| 2026-12-10 | Redactar el prompt con requisitos, estructura de archivos, modelo, API y pruebas obligatorias | Diego Martínez | Claude Code | Prompt P-01 |
+| 2026-12-10 | Generar el modelo `Libro`, `DatabaseHelper`, `ApiService`, las 3 pantallas y `libros_ejemplo.json` | Diego Martínez con Claude Code | Claude Code, VS Code | 8 archivos creados según la estructura pedida |
+| 2026-12-10 | Agregar soporte de SQLite para Chrome (`sqflite_common_ffi_web`) y copiar `sqlite3.wasm` | Diego Martínez con Claude Code | `flutter pub add`, `dart run sqflite_common_ffi_web:setup` | Archivos `web/sqlite3.wasm` y `web/sqflite_sw.js` |
+| 2026-12-10 | Análisis estático y prueba del modelo | Diego Martínez con Claude Code | `flutter analyze`, `flutter test` | Sin problemas; 1/1 prueba aprobada |
+| 2026-12-10 | Prueba funcional en navegador: login | Diego Martínez con Claude Code | `flutter run -d web-server`, navegador Chromium | Validaciones correctas |
+| 2026-12-10 | Corregir el error al abrir SQLite en el navegador | Diego Martínez con Claude Code | Consola del navegador, Claude Code | Base de datos abre correctamente (P-02) |
+| 2026-12-10 | Corregir la editorial vacía que devolvía la API | Diego Martínez con Claude Code | `curl`, Claude Code | La API llena los 3 campos (P-03) |
+| 2026-12-10 | Prueba funcional: agregar, buscar, editar, eliminar, persistencia | Diego Martínez con Claude Code | Navegador Chromium | Todos los casos aprobados |
+| 2026-12-10 | Agregar permiso de INTERNET para el APK release | Diego Martínez con Claude Code | `AndroidManifest.xml` | La API funciona fuera del modo debug (P-05) |
+| 2026-12-10 | Generar APK release | Diego Martínez | `flutter build apk --release` | `Aplicacion/proyecto.apk` |
+| 2026-12-10 | Repositorio Git (3 commits), README, matriz de pruebas, bitácora y documento técnico | Diego Martínez con Claude Code | Git, Markdown | Entregables en `Proyecto APP_Ordinario/` |
+
+## 2. Registro de prompts de IA
+
+Los prompts P-02, P-03 y P-04 no fueron mensajes nuevos: son iteraciones dentro del prompt P-01, que surgieron cuando la IA ejecutó la verificación obligatoria que el prompt pedía (`flutter analyze` y prueba en Chrome).
+
+### P-01. Construir la aplicación
+
+- **Problema planteado:** "Eres mi programador en Flutter. Construye la Pequeña APP…" Se pidió la app completa con estructura de archivos exacta en `lib/`, modelo `Libro` con 6 campos, SQLite con `insertLibro`, `getLibros`, `updateLibro` y `deleteLibro`, consumo de Open Library con `buscarLibroPorTitulo`, login con `demo@ucol.mx / Demo1234`, lista con buscador, formulario con fecha no futura, AppBar azul oscuro y verificación obligatoria (`pub get`, `analyze`, `run -d chrome`), sin Firebase ni campos extra.
+- **Respuesta de la IA:** Generó los 8 archivos pedidos. El modelo tiene `toMap`, `fromMap` y `fromJson`, y la lista fija de 6 clasificaciones. `DatabaseHelper` es un singleton con la tabla `libros`. `ApiService` hace el GET, revisa `statusCode == 200` y usa el JSON local como respaldo. Las pantallas usan `Form` y `validator`. Avisó que `sqflite` no funciona en Chrome y agregó `sqflite_common_ffi_web`.
+- **Modificaciones realizadas:** Se agregó la dependencia `sqflite_common_ffi_web` y sus archivos web. Se registró el asset en `pubspec.yaml`. La prueba por defecto se reemplazó (ver P-04).
+- **Cómo se verificó:** `flutter analyze` sin problemas, `flutter test` aprobado y prueba manual en el navegador de los 7 escenarios pedidos.
+- **Qué se aprendió:** Un prompt con estructura, campos y criterios de aceptación exactos evita que la IA invente pantallas o campos. Pedir "no digas que quedó si no compiló" obliga a que la IA reporte las fallas reales.
+
+### P-02. SQLite no abría en el navegador
+
+- **Problema planteado:** Después de iniciar sesión la lista se quedaba cargando. En la consola apareció: `DatabaseException(... sqflite web worker initialization failed (sqlite3.wasm ...): TypeError: Failed to fetch)`.
+- **Respuesta de la IA:** Primero comprobó con `curl` que el servidor sí entregaba `sqlite3.wasm` (código 200). Luego comprobó desde la página que `fetch('sqlite3.wasm')` funcionaba. Concluyó que la falla estaba en la descarga desde el *SharedWorker* y propuso usar la fábrica sin worker del mismo paquete.
+- **Modificaciones realizadas:** En `main.dart` se cambió `databaseFactoryFfiWeb` por `databaseFactoryFfiWebNoWebWorker`. SQLite corre en el hilo principal y sigue guardando en IndexedDB.
+- **Cómo se verificó:** Se reinició el servidor. La lista mostró "No hay libros, agrega el primero" sin errores en consola, y después se probó la persistencia cerrando la pestaña.
+- **Qué se aprendió:** En web, SQLite no es nativo: corre como WebAssembly y guarda en IndexedDB. Para diagnosticar hay que aislar la capa que falla (servidor, página o worker) en lugar de cambiar código a ciegas.
+
+### P-03. La API no devolvía la editorial
+
+- **Problema planteado:** Al buscar "The Hobbit" se llenaban el título y el autor, pero la editorial quedaba vacía.
+- **Respuesta de la IA:** Consultó la API con `curl` y mostró que la respuesta por defecto de `search.json` ya no incluye `publisher`. Con el parámetro `fields=title,author_name,publisher` sí lo devuelve.
+- **Modificaciones realizadas:** En `api_service.dart` se agregaron los parámetros `fields=title,author_name,publisher` y `limit=1` al mismo endpoint. No se cambió el endpoint ni la lógica.
+- **Cómo se verificó:** La búsqueda en la app llenó la editorial "Izd-vo AST". La respuesta real quedó guardada en `Evidencias/EvidenciasAPI/`.
+- **Qué se aprendió:** La documentación o los ejemplos de una API pueden quedar desactualizados. Hay que revisar la respuesta real antes de parsear y pedir sólo los campos necesarios, lo que además reduce el tamaño de la respuesta.
+
+### P-04. `flutter analyze` fallaba por la prueba de ejemplo
+
+- **Problema planteado:** La prueba que genera `flutter create` (`test/widget_test.dart`) usa la clase `MyApp` y un contador que ya no existen.
+- **Respuesta de la IA:** Reemplazó la prueba por una del modelo: `toMap` seguido de `fromMap` conserva los 6 campos, y hay exactamente 6 clasificaciones.
+- **Modificaciones realizadas:** Se reescribió `test/widget_test.dart`.
+- **Cómo se verificó:** `flutter analyze` sin problemas y `flutter test` con resultado "All tests passed!".
+- **Qué se aprendió:** El código de plantilla también se mantiene. Una prueba pequeña del modelo protege la conversión hacia y desde la base de datos.
+
+### P-05. Entregables finales
+
+- **Problema planteado:** "Con la app pequena_app_biblioteca ya funcionando en Flutter, haz los entregables finales, sin cambiar la lógica del CRUD…" Se pidió el APK release, Git con 3 commits, README, la estructura de evidencias con el guion del video, la matriz de pruebas, esta bitácora y el documento técnico de 19 apartados.
+- **Respuesta de la IA:** Antes de compilar revisó el `AndroidManifest.xml` de `main` y detectó que no tenía el permiso `INTERNET`. Flutter sólo lo agrega en debug, así que el APK release no habría podido consultar Open Library. Después generó los documentos usando el código y los resultados reales de las pruebas, y marcó como pendientes los casos que no se pudieron ejecutar.
+- **Modificaciones realizadas:** Se agregó `<uses-permission android:name="android.permission.INTERNET"/>`. Se agregaron `*.apk` y `*.mp4` al `.gitignore` para no subir binarios. Se creó la carpeta `Proyecto APP_Ordinario/`.
+- **Cómo se verificó:** `flutter build apk --release` terminó correctamente y el APK se copió a `Aplicacion/proyecto.apk`. `git log` muestra los 3 commits.
+- **Qué se aprendió:** Lo que funciona en debug no siempre funciona en release (permisos). La documentación debe distinguir entre lo probado y lo pendiente.

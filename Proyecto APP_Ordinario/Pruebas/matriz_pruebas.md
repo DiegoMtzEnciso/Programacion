@@ -1,0 +1,31 @@
+# Matriz de pruebas – Pequeña APP Biblioteca
+
+- **Fecha de ejecución:** 2026-12-10
+- **Responsable:** Diego Emiliano Martínez Enciso
+- **Entorno:** `flutter run -d web-server` abierto en navegador Chromium (misma compilación web que `flutter run -d chrome`), Flutter 3.47.7. Pruebas automáticas: `flutter analyze` sin problemas y `flutter test` 1/1 aprobada.
+- **Usuario de prueba:** demo@ucol.mx / Demo1234
+
+Los casos marcados **Pendiente** no se han ejecutado todavía; hay que correrlos en el celular con el APK y anotar el resultado.
+
+| ID | Funcionalidad | Acción | Resultado esperado | Resultado obtenido | Aprobada |
+|---|---|---|---|---|---|
+| CP-01 | Login – campos vacíos | Presionar Entrar sin escribir nada | "El correo es obligatorio" y "La contraseña es obligatoria" debajo de cada campo | Se muestran ambos mensajes debajo de cada campo | Sí |
+| CP-02 | Login – correo inválido | Correo `malo@ucol`, contraseña válida, Entrar | "Formato de correo no válido" debajo del correo; no entra | Se muestra el mensaje y permanece en el login | Sí |
+| CP-03 | Login – contraseña corta | Contraseña `123`, Entrar | "Mínimo 6 caracteres" debajo de la contraseña; no entra | Se muestra el mensaje y permanece en el login | Sí |
+| CP-04 | Login – credenciales incorrectas | `otro@ucol.mx` / `Incorrecta1`, Entrar | "Correo o contraseña incorrectos"; no entra | Se muestra el mensaje en rojo y permanece en el login | Sí |
+| CP-05 | Login – correcto | `demo@ucol.mx` / `Demo1234`, Entrar | Navega a "Mis libros" | Navega a "Mis libros" | Sí |
+| CP-06 | Lista vacía | Entrar con la base sin registros | Mensaje "No hay libros, agrega el primero" | Se muestra el mensaje y el botón Agregar | Sí |
+| CP-07 | Agregar sin título | Agregar → Guardar con el formulario vacío | No guarda; "Este campo es obligatorio" en título, autor y editorial, y mensajes en clasificación y fecha | No guarda; se muestran los 5 mensajes | Sí |
+| CP-08 | Fecha futura | Abrir el selector de fecha | Los días posteriores a hoy no se pueden elegir | Los días 11 a 31 de diciembre de 2026 aparecen deshabilitados | Sí |
+| CP-09 | Buscar API con internet | Título "The Hobbit" → "Buscar datos por título (API)" | Llena título, autor y editorial; aviso "Datos completados desde la API" | Título "The Hobbit", autor "J.R.R. Tolkien", editorial "Izd-vo AST" y aviso mostrado (aprobado tras corregir el problema P-03 de la bitácora) | Sí |
+| CP-10 | Buscar API sin internet | Activar modo avión, título "El principito" → buscar | Usa el respaldo `assets/libros_ejemplo.json`: autor "Antoine de Saint-Exupéry", editorial "Reynal & Hitchcock" | Pendiente: no se ha podido cortar la red en el entorno de prueba | Pendiente |
+| CP-11 | Agregar completo | Llenar los 6 campos (Novela, fecha 2026-12-02) → Guardar | Regresa a la lista y aparece el libro con autor · clasificación | Regresa a la lista; aparece "The Hobbit – J.R.R. Tolkien · Novela" | Sí |
+| CP-12 | Buscador de la lista | Escribir "zzz" y luego "hob" | "zzz": "Ningún libro coincide con la búsqueda"; "hob": aparece The Hobbit | Resultado igual al esperado | Sí |
+| CP-13 | Editar | Tocar el libro → cambiar clasificación a Juvenil → Guardar | Regresa a la lista con la clasificación actualizada | Muestra "J.R.R. Tolkien · Juvenil" | Sí |
+| CP-14 | Eliminar – cancelar | Bote rojo → "¿Eliminar este libro?" → Cancelar | El diálogo se cierra y el libro permanece | El libro permanece | Sí |
+| CP-15 | Eliminar – confirmar | Bote rojo → Eliminar | El libro desaparece; si era el único, vuelve el estado vacío | Desaparece y se muestra "No hay libros, agrega el primero" | Sí |
+| CP-16 | Persistencia al reiniciar (web) | Cerrar la pestaña, abrir una nueva, iniciar sesión | El libro editado sigue en la lista | Sigue "The Hobbit · Juvenil" | Sí |
+| CP-17 | Persistencia al reiniciar (Android) | Cerrar la app desde recientes, abrirla e iniciar sesión | Los libros siguen en la lista | Pendiente: ejecutar en el celular con el APK | Pendiente |
+| CP-18 | Modelo Libro | `flutter test` | `toMap` → `fromMap` conserva los 6 campos y hay 6 clasificaciones | All tests passed (1/1) | Sí |
+
+**Resumen:** 16 de 18 casos aprobados; 2 pendientes (CP-10 y CP-17), que se ejecutan en el dispositivo Android.
