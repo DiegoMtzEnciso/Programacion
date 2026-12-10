@@ -356,7 +356,8 @@ pequena_app_biblioteca/
 │   ├── sqlite3.wasm                   Motor SQLite para Chrome
 │   └── sqflite_sw.js
 ├── test/
-│   └── widget_test.dart               Prueba del modelo
+│   ├── widget_test.dart               Modelo, reglas de la BD y validadores (5)
+│   └── usuarios_test.dart             Usuarios contra SQLite real (5)
 ├── android/ ios/ linux/ macos/ windows/
 └── pubspec.yaml
 ```

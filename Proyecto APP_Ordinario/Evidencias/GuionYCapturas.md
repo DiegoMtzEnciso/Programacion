@@ -34,36 +34,50 @@ Las capturas 8 a 14 no estaban en la lista original, pero el Documento Técnico 
 
 ## Guion del video (3 minutos)
 
-Graba la pantalla del celular (o de Chrome) con audio. Habla en primera persona.
+Graba la pantalla del celular o del emulador con audio, y habla en primera persona.
 
-### Minuto 1 (0:00 – 1:00): login y validaciones
+**Antes de grabar:**
+- Para que aparezcan los 5 libros precargados, desinstala la app y vuelve a instalar `Aplicacion/proyecto.apk`. Eso borra los datos de pruebas anteriores.
+- Ten listo el modo avión para el minuto 3.
+
+Puedes grabar con la herramienta del emulador (menú `⋯` → Screen record) o desde la computadora:
+```powershell
+adb shell screenrecord --time-limit 180 /sdcard/VideoDemostracion.mp4
+```
+```powershell
+adb pull /sdcard/VideoDemostracion.mp4 "Proyecto APP_Ordinario/Evidencias/VideoDemostracion.mp4"
+```
+`screenrecord` no graba audio: si usas ese método, agrega tu voz al editar el video.
+
+### Minuto 1 (0:00 – 1:00): acceso y cuentas
 
 | Tiempo | Acción en pantalla | Qué decir |
 |---|---|---|
 | 0:00 | Abrir la app, pantalla de login | "Soy Diego Emiliano Martínez Enciso, 5° A. Esta es la Pequeña APP Biblioteca, hecha en Flutter con SQLite y la API de Open Library." |
-| 0:10 | Presionar Entrar con todo vacío | "Ambos campos son obligatorios; el error aparece debajo de cada uno." |
-| 0:20 | Escribir `malo@ucol` y `123`, Entrar | "Se valida el formato del correo y que la contraseña tenga al menos 6 caracteres." |
-| 0:35 | Escribir `otro@ucol.mx` / `Incorrecta1`, Entrar | "Con datos bien escritos pero que no son del usuario, muestra 'Correo o contraseña incorrectos'." |
-| 0:45 | Tocar "Usar" y luego Entrar | "Con el usuario de prueba entra a la pantalla de inicio: presenta el proyecto, cuenta los libros y da acceso a los módulos." |
+| 0:08 | Escribir `malo@ucol` y `123`, Entrar | "El correo debe tener formato válido y la contraseña al menos 6 caracteres; el error aparece debajo de cada campo." |
+| 0:18 | Escribir `otro@ucol.mx` / `Incorrecta1`, Entrar | "Con datos bien escritos pero que no existen en la base, muestra 'Correo o contraseña incorrectos'. El login consulta la tabla usuarios de SQLite." |
+| 0:28 | "Crear cuenta nueva" → nombre, correo, contraseña y confirmación → "Crear cuenta" | "Puedo registrarme. El correo no puede repetirse y la contraseña se guarda cifrada, no en texto." |
+| 0:45 | Escribir la contraseña de la cuenta nueva → Entrar | "Entro con la cuenta que acabo de crear. La pantalla de inicio presenta el proyecto, cuenta los libros y da acceso a los módulos." |
 
-### Minuto 2 (1:00 – 2:00): CRUD
-
-| Tiempo | Acción en pantalla | Qué decir |
-|---|---|---|
-| 1:00 | Lista con los 5 libros precargados | "La primera vez, la base se llena con 5 libros de ejemplo. Arriba están el saludo con el contador, el buscador y los chips por clasificación." |
-| 1:05 | Agregar libro → Guardar vacío | "Todos los campos son obligatorios." |
-| 1:15 | Llenar a mano un libro (título, autor, editorial, clasificación, fecha) y Guardar | "La clasificación sólo permite las seis opciones, y la fecha se elige con calendario; los días futuros están bloqueados. Al guardar regresa a la lista actualizada." |
-| 1:35 | Tocar el libro, cambiar la clasificación, Guardar | "Al tocar un libro se edita." |
-| 1:45 | Eliminar → Cancelar; Eliminar → Eliminar | "Eliminar pide confirmación. Si cancelo, se queda; si confirmo, se borra de SQLite." |
-
-### Minuto 3 (2:00 – 3:00): API y persistencia
+### Minuto 2 (1:00 – 2:00): CRUD de libros
 
 | Tiempo | Acción en pantalla | Qué decir |
 |---|---|---|
-| 2:00 | Agregar libro → escribir "The Hobbit" → "Autocompletar desde Open Library" | "Este botón hace un GET a openlibrary.org/search.json con el título, revisa que la respuesta sea 200 y toma el título, autor y editorial del primer resultado." |
-| 2:20 | Elegir clasificación y fecha, Guardar | "Lo complemento y lo guardo." |
-| 2:30 | (Opcional) Modo avión → buscar "El principito" | "Sin internet usa el archivo local de respaldo con 5 libros." |
-| 2:40 | Escribir en el buscador y tocar un chip de clasificación | "El buscador filtra por título y los chips por clasificación." |
-| 2:42 | Tocar el botón de luna/sol | "Con un clic cambio entre modo claro y oscuro; la transición es un vidrio esmerilado que se desvanece y no pierde lo que estaba haciendo." |
-| 2:48 | Cerrar la app por completo (quitarla de recientes) y abrirla de nuevo, entrar | "Cierro la app y la vuelvo a abrir: los libros siguen ahí porque se guardan en SQLite." |
+| 1:00 | "Mis libros": los 5 libros precargados | "La primera vez la base se llena con 5 libros de ejemplo. Arriba están el saludo, el contador, el buscador y los chips por clasificación." |
+| 1:08 | Escribir en el buscador; tocar un chip | "El buscador filtra por título y los chips por clasificación, con consultas en SQLite." |
+| 1:15 | "Agregar libro" → Guardar vacío | "Todos los campos son obligatorios." |
+| 1:22 | Escribir "The Hobbit" → "Autocompletar desde Open Library" | "Este botón hace un GET a openlibrary.org/search.json, revisa que la respuesta sea 200 y toma título, autor y editorial del primer resultado." |
+| 1:35 | Elegir clasificación y fecha (mostrar días futuros bloqueados) → Guardar | "La clasificación sólo permite seis opciones y la fecha no puede ser futura. Al guardar, regresa a la lista con un aviso." |
+| 1:45 | Tocar "Editar" en un libro → cambiar la clasificación → Guardar | "Así se edita." |
+| 1:52 | "Eliminar" → Cancelar; "Eliminar" → Eliminar | "Eliminar pide confirmación; si confirmo, se borra de SQLite." |
+
+### Minuto 3 (2:00 – 3:00): API sin internet, perfil y persistencia
+
+| Tiempo | Acción en pantalla | Qué decir |
+|---|---|---|
+| 2:00 | Modo avión → "Agregar libro" → "El principito" → Autocompletar | "Sin internet, la app usa el respaldo local libros_ejemplo.json y me avisa de dónde vienen los datos." Después quita el modo avión. |
+| 2:15 | Icono de persona → "Mi perfil" → cambiar el nombre → "Guardar cambios" | "En mi perfil edito mi nombre y correo; se guardan en SQLite." |
+| 2:25 | Contraseña actual, nueva y confirmación → "Actualizar contraseña" | "También cambio mi contraseña: verifica la actual y guarda la nueva." |
+| 2:35 | Botón de luna/sol | "Con un clic cambio entre modo claro y oscuro con una transición de vidrio esmerilado." |
+| 2:40 | Cerrar sesión → cerrar la app desde recientes → abrirla → entrar con la contraseña nueva | "Cierro la app por completo y entro con la contraseña nueva: los usuarios y los libros siguen ahí porque todo se guarda en SQLite." |
 | 2:55 | Lista con los libros | "Eso es todo, gracias." |
