@@ -110,6 +110,8 @@ Desarrollar una aplicación en Flutter que permita administrar un catálogo de l
 | RF-13 | Al guardar, regresar a la lista actualizada. |
 | RF-14 | Precargar los 5 libros de ejemplo la primera vez que se crea la base de datos. |
 | RF-15 | Cambiar entre tema claro y oscuro con un clic desde cualquier pantalla. |
+| RF-16 | Mostrar después del login una pantalla de inicio que presente el proyecto y dé acceso a sus funciones principales. |
+| RF-17 | Rechazar en la base de datos clasificaciones fuera de las 6 permitidas y fechas que no sean `yyyy-MM-dd`. |
 
 ## 7.2 Requerimientos no funcionales
 
@@ -128,19 +130,25 @@ Desarrollar una aplicación en Flutter que permita administrar un catálogo de l
 
 ```mermaid
 flowchart LR
-    A[LoginScreen] -- credenciales correctas<br>pushReplacement --> B[LibrosScreen]
-    B -- Agregar libro --> C[LibroFormScreen<br>Agregar libro]
-    B -- tocar libro --> D[LibroFormScreen<br>Editar libro]
+    A[LoginScreen] -- credenciales correctas<br>pushReplacement --> I[InicioScreen<br>presentación y accesos]
+    I -- Mis libros --> B[LibrosScreen]
+    I -- Agregar libro --> C[LibroFormScreen<br>Agregar libro]
+    B -- Agregar libro --> C
+    B -- tocar libro / Editar --> D[LibroFormScreen<br>Editar libro]
     C -- Guardar: pop true --> B
     D -- Guardar: pop true --> B
     B -- Eliminar --> E{¿Eliminar este libro?}
-    E -- Eliminar --> B
-    E -- Cancelar --> B
+    E -- Eliminar / Cancelar --> B
+    B -- atrás --> I
+    I -- Cerrar sesión --> A
+    B -- Cerrar sesión --> A
 ```
 
-Se usa `Navigator.pushReplacement` al entrar para que el botón "atrás" no regrese al login. El formulario devuelve `true` con `Navigator.pop(context, true)` y la lista vuelve a consultar SQLite sólo en ese caso.
+- **Al entrar:** se usa `Navigator.pushReplacement`, así que el botón "atrás" no regresa al login.
+- **Al cerrar sesión:** se usa `pushAndRemoveUntil` (función `cerrarSesion` en `login_screen.dart`), que vacía toda la pila y deja sólo el login.
+- **Al guardar:** el formulario devuelve `true` con `Navigator.pop(context, true)`; sólo en ese caso la pantalla anterior muestra el aviso y vuelve a consultar SQLite.
 
-## 8.2 Diseño visual y temas
+# 8.2 Diseño visual y temas
 
 La app tiene dos temas Material 3 definidos en `lib/theme/app_theme.dart` (`construirTema(Brightness)`). Se cambia entre ellos con un clic desde el botón de sol/luna, que está en la barra superior del login y en el `AppBar` de la lista y del formulario.
 
@@ -195,7 +203,18 @@ Validaciones del correo y de la contraseña debajo de cada campo, y mensaje "Cor
 
 Arriba a la derecha está el botón de cambio de tema. Al centro aparecen el logotipo con degradado, "Biblioteca UdeC" y una tarjeta de vidrio con el correo (icono de sobre) y la contraseña (icono de candado y botón para mostrarla u ocultarla), más el botón "Entrar". Debajo hay un panel "Usuario de prueba" con `demo@ucol.mx · Demo1234` visibles y el botón "Usar", que llena ambos campos con un toque.
 
-### 9.3 Lista vacía
+### 9.3 Pantalla de inicio
+![Inicio](../Evidencias/Capturas/12_inicio.png)
+
+Es la primera pantalla después del login. Tiene:
+- **Presentación del proyecto:** "Biblioteca UdeC · Pequeña APP · Inventario de libros", una descripción breve, la materia y el grupo, la facultad, y el nombre y la matrícula del alumno.
+- **Contador:** "Libros en el inventario". Si la base de datos no responde, muestra el error con un botón "Reintentar".
+- **Tres accesos:** "Mis libros", "Agregar libro" y "Cambiar a modo oscuro/claro".
+- **En el `AppBar`:** el botón de tema y el de cerrar sesión.
+
+Al volver de cualquier módulo el contador se actualiza. Si se agregó un libro, aparece el aviso "Libro agregado".
+
+### 9.4 Lista vacía
 ![Lista vacía](../Evidencias/Capturas/03_lista_vacia.png)
 
 En el `AppBar` están "Mis libros", el botón de tema y el de cerrar sesión. Debajo van:
@@ -205,7 +224,7 @@ En el `AppBar` están "Mis libros", el botón de tema y el de cerrar sesión. De
 
 Si se borraron todos los libros aparece "No hay libros, agrega el primero" con el botón "Agregar libro". La primera vez la lista no está vacía porque trae los 5 libros precargados. El botón flotante "Agregar libro" siempre está visible.
 
-### 9.4 Lista con libros
+### 9.5 Lista con libros
 ![Lista con libros](../Evidencias/Capturas/04_lista_con_libros.png)
 
 Cada libro es una tarjeta con:
@@ -215,7 +234,7 @@ Cada libro es una tarjeta con:
 
 Tocar la tarjeta también abre la edición. La lista va ordenada por título. La búsqueda y el chip se aplican juntos en una consulta SQL (`buscarLibros`), y el encabezado indica "Mostrando X de N libros". Si no hay coincidencias aparece "Ningún libro coincide con la búsqueda" con el botón "Limpiar filtros".
 
-### 9.5 Agregar libro con búsqueda en la API
+### 9.6 Agregar libro con búsqueda en la API
 ![Agregar con API](../Evidencias/Capturas/05_agregar_busqueda_api.png)
 
 El formulario está dividido en tres tarjetas de vidrio:
@@ -227,20 +246,20 @@ El botón "Guardar" queda fijo al pie. El aviso dice de dónde vinieron los dato
 - "Autor y editorial obtenidos de Open Library".
 - "Sin conexión o sin resultados en Open Library: datos del respaldo local (libros_ejemplo.json)". En este caso también se llena la fecha de edición.
 
-### 9.6 Validaciones del formulario
+### 9.7 Validaciones del formulario
 ![Validaciones](../Evidencias/Capturas/08_formulario_validaciones.png)
 
-### 9.7 Selector de fecha
+### 9.8 Selector de fecha
 ![Selector de fecha](../Evidencias/Capturas/09_selector_fecha.png)
 
 Los días posteriores a la fecha actual aparecen deshabilitados.
 
-### 9.8 Editar libro
+### 9.9 Editar libro
 ![Editar](../Evidencias/Capturas/06_editar.png)
 
 El mismo formulario con el título "Editar libro" y los datos precargados.
 
-### 9.9 Eliminar con confirmación
+### 9.10 Eliminar con confirmación
 ![Eliminar](../Evidencias/Capturas/07_eliminar_confirmacion.png)
 
 # 10. Arquitectura y estructura
@@ -255,6 +274,7 @@ La aplicación sigue una arquitectura por capas sencilla:
 flowchart TB
     subgraph UI[Pantallas - lib/screens]
         L[login_screen.dart]
+        I[inicio_screen.dart]
         LS[libros_screen.dart]
         F[libro_form_screen.dart]
     end
@@ -272,6 +292,7 @@ flowchart TB
     J[/assets/libros_ejemplo.json/]
     UI --> G
     G --> TH
+    I --> DB
     LS --> DB
     F --> DB
     F --> API
@@ -299,7 +320,8 @@ pequena_app_biblioteca/
 │   │   ├── database_helper.dart       CRUD, búsqueda/filtro y precarga en SQLite
 │   │   └── api_service.dart           Consumo de Open Library y respaldo local
 │   └── screens/
-│       ├── login_screen.dart          Inicio de sesión
+│       ├── login_screen.dart          Inicio de sesión y cerrarSesion()
+│       ├── inicio_screen.dart         Presentación del proyecto y accesos
 │       ├── libros_screen.dart         Lista, buscador, eliminar
 │       └── libro_form_screen.dart     Agregar / editar
 ├── assets/
@@ -539,6 +561,13 @@ En Android, el APK release declara `<uses-permission android:name="android.permi
 
 Como sólo corre al crear o actualizar la base, si el usuario borra todos sus libros no vuelven a aparecer.
 
+**Integridad de los datos.**
+- **En la aplicación:** `DatabaseHelper.esValido(libro)` exige una de las 6 clasificaciones y una fecha `yyyy-MM-dd` válida. `insertLibro` y `updateLibro` lanzan `ArgumentError` si no se cumple, y la precarga descarta los registros inválidos.
+- **En SQLite:** las bases nuevas crean la columna como `clasificacion TEXT NOT NULL CHECK (clasificacion IN ('General', 'Infantil', 'Juvenil', 'Académica', 'Novela', 'Ciencia'))`. Las bases creadas antes no tienen el `CHECK`, porque añadirlo obligaría a reconstruir la tabla; quedan protegidas por la validación de la aplicación.
+- **En el formulario:** si un libro guardado trae una clasificación inválida, la lista desplegable aparece vacía y obliga a elegir una válida, en lugar de fallar.
+
+**Errores al abrir la base.** Si la apertura falla, se descarta el `Future` guardado para que el siguiente intento vuelva a abrirla.
+
 | Función | Operación SQL | Devuelve |
 |---|---|---|
 | `insertLibro(Libro libro)` | `INSERT INTO libros` | id generado |
@@ -605,6 +634,11 @@ El campo de fecha es de sólo lectura (`readOnly: true`); sólo se llena con el 
 | Sin resultados ni en Open Library ni en el respaldo | `SnackBar` "No se encontró el libro en Open Library ni en el respaldo local" |
 | Pantalla cerrada mientras responde la API | Se revisa `mounted` antes de actualizar la interfaz |
 | Eliminar por accidente | Diálogo de confirmación; sólo con "Eliminar" se borra |
+| Doble toque en "Guardar" | Estado `_guardando`: el botón se desactiva y muestra "Guardando…", y `_guardar` ignora llamadas repetidas. No se duplican registros |
+| Falla al cargar la lista | Estado de error "No se pudo cargar la biblioteca" con botón "Reintentar", en lugar de un indicador de carga infinito |
+| Falla al guardar o eliminar | `SnackBar` rojo "No se pudo guardar/eliminar el libro. Inténtalo de nuevo."; el formulario conserva lo escrito |
+| Guardado o eliminación correctos | `SnackBar` "Libro agregado", "Cambios guardados" o "Libro eliminado" |
+| Clasificación o fecha inválida al guardar | `ArgumentError` en `DatabaseHelper`; en bases nuevas, además, el `CHECK` de SQLite |
 
 # 15. Pruebas
 
@@ -613,8 +647,8 @@ Las pruebas se ejecutaron el 2026-12-10 en la versión web (navegador Chromium) 
 | Tipo | Herramienta | Resultado |
 |---|---|---|
 | Análisis estático | `flutter analyze` | No issues found |
-| Prueba unitaria del modelo | `flutter test` | All tests passed (1/1) |
-| Pruebas funcionales | Navegador, manual | 23 de 24 casos aprobados, 1 pendiente en Android |
+| Pruebas automatizadas (modelo, reglas de la BD, validadores de login y formulario) | `flutter test` | All tests passed (5/5) |
+| Pruebas funcionales | Navegador y emulador Android (APK release), manual | 28 de 28 casos aprobados |
 
 Resumen de la matriz:
 
@@ -636,7 +670,7 @@ Resumen de la matriz:
 | CP-14 | Eliminar – cancelar | Sí |
 | CP-15 | Eliminar – confirmar | Sí |
 | CP-16 | Persistencia al reiniciar (web) | Sí |
-| CP-17 | Persistencia al reiniciar (Android) | Pendiente |
+| CP-17 | Persistencia al reiniciar (Android) | Sí |
 | CP-18 | Modelo `toMap`/`fromMap` | Sí |
 | CP-19 | Filtro por clasificación | Sí |
 | CP-20 | Autocompletar demo | Sí |
@@ -644,15 +678,28 @@ Resumen de la matriz:
 | CP-22 | Cambio de tema con glass crossfade | Sí |
 | CP-23 | Estado al cambiar de tema | Sí |
 | CP-24 | Cerrar sesión | Sí |
+| CP-25 | Pantalla de inicio | Sí |
+| CP-26 | Guardar con varios toques seguidos | Sí |
+| CP-27 | Aviso al agregar y eliminar | Sí |
+| CP-28 | Pruebas automatizadas | Sí |
 
-Prueba automatizada (`test/widget_test.dart`):
+Pruebas automatizadas (`test/widget_test.dart`, 5 pruebas):
+
+| Prueba | Qué comprueba |
+|---|---|
+| `Libro toMap/fromMap conserva los 6 campos` | Conversión del modelo y la lista exacta de 6 clasificaciones |
+| `La BD sólo acepta las 6 clasificaciones y fechas yyyy-MM-dd` | `DatabaseHelper.esValido` rechaza "Terror", "novela" (minúsculas), "06/04/1943" y la fecha vacía |
+| `Login valida campos y credenciales` | Mensajes de campos vacíos, correo inválido, contraseña corta y credenciales incorrectas; "Usar" llena los campos |
+| `Formulario exige todos los campos antes de guardar` | Los 5 mensajes de obligatorio y el aviso "Revisa los campos marcados en rojo" |
+| `Editar un libro con clasificación inválida no rompe el formulario` | El formulario abre sin errores y no muestra el valor inválido |
 
 ```dart
-test('Libro toMap/fromMap conserva los 6 campos', () {
-  final l = Libro(id: 1, titulo: 'El principito', autor: 'Saint-Exupéry',
-      editorial: 'Salamandra', clasificacion: 'Infantil', fechaEdicion: '1943-04-06');
-  expect(Libro.fromMap(l.toMap()).toMap(), l.toMap());
-  expect(Libro.clasificaciones.length, 6);
+test('La BD sólo acepta las 6 clasificaciones y fechas yyyy-MM-dd', () {
+  expect(DatabaseHelper.esValido(_libro()), isTrue);
+  expect(DatabaseHelper.esValido(_libro(clasificacion: 'Terror')), isFalse);
+  expect(DatabaseHelper.esValido(_libro(clasificacion: 'novela')), isFalse);
+  expect(DatabaseHelper.esValido(_libro(fecha: '06/04/1943')), isFalse);
+  expect(DatabaseHelper.esValido(_libro(fecha: '')), isFalse);
 });
 ```
 
@@ -668,6 +715,7 @@ Se utilizó **Claude Code** (Anthropic) como asistente de programación. La IA g
 | P-04 | La prueba de plantilla rompía `flutter analyze` | Prueba del modelo |
 | P-05 | Entregables finales | APK, Git, documentación; se agregó el permiso INTERNET |
 | P-06 | Rediseño de la interfaz (UI/UX) | Tema Material 3, tarjetas, chips de filtro y formulario por secciones, sin cambiar la lógica |
+| P-08 | Auditoría contra el Segundo Instrumento y correcciones | Pantalla de inicio, guardado sin duplicados, manejo de errores de BD, integridad de clasificación y 5 pruebas automatizadas |
 | P-07 | Refactor con tema claro/oscuro y glass crossfade | Temas con `ValueNotifier`, superficies de vidrio, precarga, búsqueda/filtro en SQL y fuente de los datos de la API |
 
 El detalle de cada prompt (problema planteado, respuesta, modificaciones, verificación y aprendizaje) está en `Bitacora/BitacoraDesarrollo.md`. Todo el código generado se revisó y se probó antes de aceptarse; cuando una prueba falló, se reportó y se corrigió en lugar de darla por buena.
@@ -684,10 +732,13 @@ El detalle de cada prompt (problema planteado, respuesta, modificaciones, verifi
 | 6 | En el APK release la API no tendría acceso a internet | Flutter sólo declara el permiso `INTERNET` en los manifiestos de debug y profile | Agregar `<uses-permission android:name="android.permission.INTERNET"/>` al manifiesto principal |
 | 7 | Cambiar de tema reconstruyendo la app con `AnimatedSwitcher` habría perdido la navegación y lo escrito | El `AnimatedSwitcher` reemplaza el árbol de widgets completo | Dejar que `MaterialApp` interpole los colores y animar encima sólo un velo de vidrio (`GlassThemeTransition`); el `AnimatedSwitcher` se usa en el icono |
 | 8 | El saludo decía "Buenos días" a las 2 a. m. | La condición sólo revisaba `hora < 12` | "Buenos días" de 6 a 12, "Buenas tardes" de 12 a 19 y "Buenas noches" el resto |
+| 9 | Tocar "Guardar" varias veces podía insertar el libro dos veces | El botón seguía activo mientras se guardaba | Estado `_guardando` que desactiva el botón; en el emulador, tres toques seguidos crearon un solo registro |
+| 10 | Si SQLite fallaba, la lista se quedaba cargando para siempre | `_cargar` no capturaba errores | `try/catch` con estado de error y "Reintentar"; avisos de error al guardar o eliminar |
+| 11 | La clasificación sólo se limitaba en la interfaz | La tabla no tenía restricción | Validación en `DatabaseHelper` y `CHECK` en la tabla para bases nuevas |
 
 # 18. Conclusiones
 
-Se desarrolló una aplicación funcional que cumple los requerimientos: inicio de sesión validado, CRUD completo de libros sobre SQLite con persistencia comprobada al cerrar y reabrir, búsqueda por título, y autocompletado desde la API de Open Library con respaldo local. Las pruebas funcionales en la versión web fueron aprobadas y el código pasa el análisis estático sin observaciones.
+Se desarrolló una aplicación funcional que cumple los requerimientos: inicio de sesión validado, pantalla de inicio con la presentación del proyecto y acceso a sus módulos, CRUD completo de libros sobre SQLite con persistencia comprobada al cerrar y reabrir, búsqueda por título, y autocompletado desde la API de Open Library con respaldo local. Las pruebas funcionales en la versión web fueron aprobadas y el código pasa el análisis estático sin observaciones.
 
 Los aprendizajes principales fueron:
 

@@ -19,8 +19,13 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
   late final _autor = TextEditingController(text: widget.libro?.autor);
   late final _editorial = TextEditingController(text: widget.libro?.editorial);
   late final _fecha = TextEditingController(text: widget.libro?.fechaEdicion);
-  late String? _clasificacion = widget.libro?.clasificacion;
+  // Un valor fuera de las 6 clasificaciones no se precarga: el usuario elige uno válido.
+  late String? _clasificacion =
+      Libro.clasificaciones.contains(widget.libro?.clasificacion)
+          ? widget.libro!.clasificacion
+          : null;
   bool _buscando = false;
+  bool _guardando = false;
 
   static String _hoy() => DateTime.now().toIso8601String().substring(0, 10);
 
@@ -51,24 +56,8 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
         : 'Sin conexión o sin resultados en Open Library: datos del respaldo local (libros_ejemplo.json)');
   }
 
-  void _aviso(String msg, {bool error = false}) {
-    final esquema = Theme.of(context).colorScheme;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        backgroundColor: error ? esquema.error : esquema.secondary,
-        content: Row(children: [
-          Icon(error ? Icons.error_outline : Icons.check_circle_outline,
-              color: error ? esquema.onError : esquema.onSecondary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(msg,
-                style: TextStyle(
-                    color: error ? esquema.onError : esquema.onSecondary)),
-          ),
-        ]),
-      ));
-  }
+  void _aviso(String msg, {bool error = false}) =>
+      mostrarAviso(context, msg, error: error);
 
   Future<void> _elegirFecha() async {
     final hoy = DateTime.now();
@@ -86,6 +75,7 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
   }
 
   Future<void> _guardar() async {
+    if (_guardando) return;
     if (!_formKey.currentState!.validate()) {
       _aviso('Revisa los campos marcados en rojo', error: true);
       return;
@@ -99,9 +89,17 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
       fechaEdicion: _fecha.text,
     );
     final db = DatabaseHelper.instance;
-    widget.libro == null
-        ? await db.insertLibro(libro)
-        : await db.updateLibro(libro);
+    setState(() => _guardando = true);
+    try {
+      widget.libro == null
+          ? await db.insertLibro(libro)
+          : await db.updateLibro(libro);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _guardando = false);
+      _aviso('No se pudo guardar el libro. Inténtalo de nuevo.', error: true);
+      return;
+    }
     if (mounted) Navigator.pop(context, true);
   }
 
@@ -130,9 +128,14 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: FilledButton.icon(
-            onPressed: _buscando ? null : _guardar,
-            icon: const Icon(Icons.save_outlined),
-            label: const Text('Guardar'),
+            onPressed: _buscando || _guardando ? null : _guardar,
+            icon: _guardando
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.save_outlined),
+            label: Text(_guardando ? 'Guardando…' : 'Guardar'),
           ),
         ),
       ),

@@ -1,11 +1,11 @@
 {
-    "name": "pequena_app_biblioteca",
-    "short_name": "pequena_app_biblioteca",
+    "name": "Biblioteca UdeC",
+    "short_name": "Biblioteca UdeC",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Pequeña APP Biblioteca: inventario de libros con SQLite y Open Library.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

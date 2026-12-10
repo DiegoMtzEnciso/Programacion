@@ -4,6 +4,24 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+/// SnackBar flotante con icono: color de acento si es éxito, rojo si es error.
+void mostrarAviso(BuildContext context, String mensaje, {bool error = false}) {
+  final esquema = Theme.of(context).colorScheme;
+  final fondo = error ? esquema.error : esquema.secondary;
+  final texto = error ? esquema.onError : esquema.onSecondary;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      backgroundColor: fondo,
+      content: Row(children: [
+        Icon(error ? Icons.error_outline : Icons.check_circle_outline,
+            color: texto),
+        const SizedBox(width: 12),
+        Expanded(child: Text(mensaje, style: TextStyle(color: texto))),
+      ]),
+    ));
+}
+
 /// Superficie de vidrio: desenfoca lo que hay detrás, relleno translúcido y
 /// borde semitransparente. Si recibe [onTap] se puede tocar.
 class GlassCard extends StatelessWidget {

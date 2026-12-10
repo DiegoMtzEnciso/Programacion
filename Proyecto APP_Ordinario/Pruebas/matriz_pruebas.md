@@ -5,7 +5,7 @@
 - **Entorno:** `flutter run -d web-server` abierto en navegador Chromium (misma compilación web que `flutter run -d chrome`), Flutter 3.47.7. Pruebas automáticas: `flutter analyze` sin problemas y `flutter test` 1/1 aprobada.
 - **Usuario de prueba:** demo@ucol.mx / Demo1234
 
-Los casos marcados **Pendiente** no se han ejecutado todavía; hay que correrlos en el celular con el APK y anotar el resultado.
+Todos los casos se ejecutaron; no quedan pendientes.
 
 | ID | Funcionalidad | Acción | Resultado esperado | Resultado obtenido | Aprobada |
 |---|---|---|---|---|---|
@@ -18,14 +18,14 @@ Los casos marcados **Pendiente** no se han ejecutado todavía; hay que correrlos
 | CP-07 | Agregar sin título | Agregar → Guardar con el formulario vacío | No guarda; "Este campo es obligatorio" en título, autor y editorial, y mensajes en clasificación y fecha | No guarda; se muestran los 5 mensajes | Sí |
 | CP-08 | Fecha futura | Abrir el selector de fecha | Los días posteriores a hoy no se pueden elegir | Los días 11 a 31 de diciembre de 2026 aparecen deshabilitados | Sí |
 | CP-09 | Buscar API con internet | Título "The Hobbit" → "Buscar en Open Library" | Llena título, autor y editorial; aviso "Datos completados desde la API" | Título "The Hobbit", autor "J.R.R. Tolkien", editorial "Izd-vo AST" y aviso mostrado (aprobado tras corregir el problema P-03 de la bitácora) | Sí |
-| CP-10 | Buscar API sin internet | Bloquear las peticiones a openlibrary.org (en el navegador se simuló reemplazando `fetch`; en Android, modo avión), título "Breve historia" → "Autocompletar desde Open Library" | Usa `assets/libros_ejemplo.json`: llena título, autor, editorial y fecha, y avisa que vienen del respaldo local | "Breve historia del tiempo", Stephen Hawking, Crítica, 1988-04-01 y aviso "…datos del respaldo local (libros_ejemplo.json)". Falta repetirlo en Android con modo avión | Sí |
+| CP-10 | Buscar API sin internet | Bloquear las peticiones a openlibrary.org (en el navegador se simuló reemplazando `fetch`; en Android, modo avión), título "Breve historia" → "Autocompletar desde Open Library" | Usa `assets/libros_ejemplo.json`: llena título, autor, editorial y fecha, y avisa que vienen del respaldo local | "Breve historia del tiempo", Stephen Hawking, Crítica, 1988-04-01 y aviso "…datos del respaldo local (libros_ejemplo.json)". En el emulador Android (APK release) con modo avión, "El principito" llenó Antoine de Saint-Exupéry, Reynal & Hitchcock y 1943-04-06 | Sí |
 | CP-11 | Agregar completo | Llenar los 6 campos (Novela, fecha 2026-12-02) → Guardar | Regresa a la lista y aparece el libro con autor · clasificación | Regresa a la lista; aparece "The Hobbit – J.R.R. Tolkien · Novela" | Sí |
 | CP-12 | Buscador de la lista | Escribir "zzz" y luego "hob" | "zzz": "Ningún libro coincide con la búsqueda"; "hob": aparece The Hobbit | Resultado igual al esperado | Sí |
 | CP-13 | Editar | Tocar el libro → cambiar clasificación a Juvenil → Guardar | Regresa a la lista con la clasificación actualizada | Muestra "J.R.R. Tolkien · Juvenil" | Sí |
 | CP-14 | Eliminar – cancelar | Bote rojo → "¿Eliminar este libro?" → Cancelar | El diálogo se cierra y el libro permanece | El libro permanece | Sí |
 | CP-15 | Eliminar – confirmar | Bote rojo → Eliminar | El libro desaparece; si era el único, vuelve el estado vacío | Desaparece y se muestra "No hay libros, agrega el primero" | Sí |
 | CP-16 | Persistencia al reiniciar (web) | Cerrar la pestaña, abrir una nueva, iniciar sesión | El libro editado sigue en la lista | Sigue "The Hobbit · Juvenil" | Sí |
-| CP-17 | Persistencia al reiniciar (Android) | Cerrar la app desde recientes, abrirla e iniciar sesión | Los libros siguen en la lista | Pendiente: ejecutar en el celular con el APK | Pendiente |
+| CP-17 | Persistencia al reiniciar (Android) | En el emulador con el APK release: agregar un libro, cerrar la app con `am force-stop`, abrirla e iniciar sesión | Los libros siguen en la lista | Tras cerrar a la fuerza, "Mis libros" mostró los 2 libros, incluido el recién agregado | Sí |
 | CP-18 | Modelo Libro | `flutter test` | `toMap` → `fromMap` conserva los 6 campos y hay 6 clasificaciones | All tests passed (1/1) | Sí |
 | CP-19 | Filtro por clasificación (interfaz rediseñada) | Con "The Hobbit" (Novela), tocar el chip "Infantil" y luego "Limpiar filtros" | "Infantil": "Ningún libro coincide con la búsqueda" y contador en 0; "Limpiar filtros" vuelve a "Todas" | Resultado igual al esperado | Sí |
 | CP-20 | Autocompletar demo | Tocar "Usar" en el panel "Usuario de prueba" y luego Entrar | Llena demo@ucol.mx / Demo1234 y entra a "Mis libros" | Llena ambos campos y entra | Sí |
@@ -33,5 +33,9 @@ Los casos marcados **Pendiente** no se han ejecutado todavía; hay que correrlos
 | CP-22 | Cambio de tema | Tocar el botón de luna/sol en el login y en "Mis libros" | Cambia a oscuro (#09090B, morado y cian) o a claro (índigo y cian) con transición de vidrio; texto legible en ambos | Cambia en ambos sentidos con texto legible y sin errores en consola. No se capturó el cuadro intermedio de la animación | Sí |
 | CP-23 | Estado al cambiar de tema | Con "cien" escrito en el buscador, cambiar de tema | El texto y el resultado se conservan | Se conservan "cien" y "Mostrando 1 de 5 libros" | Sí |
 | CP-24 | Cerrar sesión | Tocar el icono de salida en "Mis libros" | Regresa al login | Regresa al login | Sí |
+| CP-25 | Pantalla de inicio | Iniciar sesión con el usuario de prueba | Aparece "Inicio" con la presentación (materia, facultad, alumno), el contador de libros y los accesos "Mis libros", "Agregar libro" y el cambio de tema | Se muestra completa en el emulador; los accesos abren la lista, el formulario y cambian el tema | Sí |
+| CP-26 | Guardar con varios toques seguidos | En el emulador, tocar "Guardar" tres veces seguidas con el formulario válido | Se guarda un solo libro | El inventario pasó de 1 a 2 libros (un solo registro nuevo); los toques sobrantes cayeron en la pantalla de inicio | Sí |
+| CP-27 | Aviso al agregar y eliminar | Agregar desde Inicio; eliminar desde la lista y confirmar | "Libro agregado" y "Libro eliminado", con el contador actualizado | Ambos avisos aparecieron; el contador pasó a 2 y luego a 1 | Sí |
+| CP-28 | Pruebas automatizadas | `flutter test` | Modelo, reglas de la BD (clasificación y fecha) y validadores de login y formulario | All tests passed (5/5) | Sí |
 
-**Resumen:** 23 de 24 casos aprobados; 1 pendiente (CP-17, persistencia en Android). CP-01 a CP-18 se ejecutaron con la primera interfaz y se repitieron tras los rediseños P-06 y P-07 en los flujos principales (login, agregar con API, filtro, eliminar), con el mismo resultado. Con la precarga (P-07), la app ya no arranca vacía la primera vez.
+**Resumen:** 28 de 28 casos aprobados. CP-10, CP-17 y CP-25 a CP-27 se ejecutaron en el emulador Android (Pixel 8a, Android 17) con el APK release; el resto, en el navegador. CP-01 a CP-18 se repitieron tras los rediseños P-06 y P-07 en los flujos principales, con el mismo resultado. Con la precarga (P-07), la app ya no arranca vacía la primera vez.

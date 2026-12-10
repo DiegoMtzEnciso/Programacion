@@ -2,7 +2,7 @@
     <!-- Necesario para consultar Open Library desde el APK release. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="pequena_app_biblioteca"
+        android:label="Biblioteca UdeC"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

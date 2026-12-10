@@ -49,6 +49,7 @@ class _LibrosScreenState extends State<LibrosScreen> {
   int _total = 0;
   String _filtro = _todas;
   bool _cargando = true;
+  String? _error;
   int _consulta = 0;
 
   @override
@@ -65,19 +66,28 @@ class _LibrosScreenState extends State<LibrosScreen> {
 
   Future<void> _cargar() async {
     final id = ++_consulta;
-    final (libros, total) = await (
-      _db.buscarLibros(
-          texto: _buscador.text,
-          clasificacion: _filtro == _todas ? null : _filtro),
-      _db.contarLibros(),
-    ).wait;
-    // Al escribir rápido sólo cuenta la última consulta.
-    if (!mounted || id != _consulta) return;
-    setState(() {
-      _libros = libros;
-      _total = total;
-      _cargando = false;
-    });
+    try {
+      final (libros, total) = await (
+        _db.buscarLibros(
+            texto: _buscador.text,
+            clasificacion: _filtro == _todas ? null : _filtro),
+        _db.contarLibros(),
+      ).wait;
+      // Al escribir rápido sólo cuenta la última consulta.
+      if (!mounted || id != _consulta) return;
+      setState(() {
+        _libros = libros;
+        _total = total;
+        _cargando = false;
+        _error = null;
+      });
+    } catch (_) {
+      if (!mounted || id != _consulta) return;
+      setState(() {
+        _cargando = false;
+        _error = 'Revisa el almacenamiento del dispositivo e inténtalo de nuevo.';
+      });
+    }
   }
 
   void _filtrar(String clasificacion) {
@@ -93,7 +103,9 @@ class _LibrosScreenState extends State<LibrosScreen> {
   Future<void> _abrirFormulario([Libro? libro]) async {
     final guardado = await Navigator.push<bool>(context,
         MaterialPageRoute(builder: (_) => LibroFormScreen(libro: libro)));
-    if (guardado == true) _cargar();
+    if (guardado != true || !mounted) return;
+    mostrarAviso(context, libro == null ? 'Libro agregado' : 'Cambios guardados');
+    _cargar();
   }
 
   Future<void> _eliminar(Libro libro) async {
@@ -119,14 +131,18 @@ class _LibrosScreenState extends State<LibrosScreen> {
         ],
       ),
     );
-    if (ok == true) {
+    if (ok != true) return;
+    try {
       await _db.deleteLibro(libro.id!);
-      _cargar();
+      if (mounted) mostrarAviso(context, 'Libro eliminado');
+    } catch (_) {
+      if (mounted) {
+        mostrarAviso(context, 'No se pudo eliminar el libro. Inténtalo de nuevo.',
+            error: true);
+      }
     }
+    _cargar();
   }
-
-  void _cerrarSesion() => Navigator.pushReplacement(
-      context, MaterialPageRoute(builder: (_) => const LoginScreen()));
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +154,7 @@ class _LibrosScreenState extends State<LibrosScreen> {
           IconButton(
             tooltip: 'Cerrar sesión',
             icon: const Icon(Icons.logout),
-            onPressed: _cerrarSesion,
+            onPressed: () => cerrarSesion(context),
           ),
         ],
       ),
@@ -272,6 +288,21 @@ class _LibrosScreenState extends State<LibrosScreen> {
 
   Widget _contenido() {
     if (_cargando) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return _EstadoVacio(
+        icono: Icons.error_outline,
+        titulo: 'No se pudo cargar la biblioteca',
+        detalle: _error!,
+        accion: 'Reintentar',
+        alPresionar: () {
+          setState(() {
+            _cargando = true;
+            _error = null;
+          });
+          _cargar();
+        },
+      );
+    }
     if (_total == 0) {
       return _EstadoVacio(
         icono: Icons.library_books_outlined,

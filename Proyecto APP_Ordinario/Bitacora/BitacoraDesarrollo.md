@@ -23,6 +23,8 @@
 | 2026-12-10 | Repositorio Git (3 commits), README, matriz de pruebas, bitácora y documento técnico | Diego Martínez con Claude Code | Git, Markdown | Entregables en `Proyecto APP_Ordinario/` |
 | 2026-12-10 | Rediseño de la interfaz: tema Material 3, login en tarjeta, tarjetas de libros, chips de filtro y formulario por secciones | Diego Martínez con Claude Code | Claude Code, navegador Chromium | `flutter analyze` sin problemas; pruebas visuales aprobadas (P-06) |
 | 2026-12-10 | Refactor: tema claro/oscuro con glass crossfade, precarga, búsqueda/filtro en SQL y fuente de los datos de la API | Diego Martínez con Claude Code | Claude Code, navegador Chromium, Flutter CLI | `flutter analyze` sin problemas, APK release compilado, flujo probado en ambos temas (P-07) |
+| 2026-12-10 | Auditoría contra el Segundo Instrumento | Diego Martínez con Claude Code | Claude Code, `flutter analyze`, `git` | Tabla de auditoría; faltaba la pantalla de inicio y había 2 errores de robustez (P-08) |
+| 2026-12-10 | Correcciones de la auditoría: pantalla de inicio, guardado sin duplicados, errores de BD, integridad y pruebas | Diego Martínez con Claude Code | Claude Code, Flutter, emulador Android | 5/5 pruebas, APK release y casos CP-10, CP-17 y CP-25 a CP-27 aprobados en el emulador |
 
 ## 2. Registro de prompts de IA
 
@@ -104,3 +106,23 @@ Los prompts P-02, P-03 y P-04 no fueron mensajes nuevos: son iteraciones dentro 
   - En el navegador, a 412×860 px y con la base borrada: precarga de 5 libros; cambio de tema en el login y en la lista; búsqueda conservada al cambiar de tema; filtro "Infantil"; Open Library real con "El principito"; respaldo local con `fetch` bloqueado ("Breve historia del tiempo", con fecha 1988-04-01); validación de clasificación; guardar; eliminar con confirmación y cerrar sesión.
   - No se capturó un cuadro intermedio de la animación, sólo los estados inicial y final.
 - **Qué se aprendió:** Un `AnimatedSwitcher` sobre el árbol completo parece la forma obvia de animar un cambio de tema, pero destruye el estado. Interpolar el tema y animar una capa encima da el mismo efecto visual sin perder nada. Además, la red se puede simular dentro del navegador para probar el respaldo sin desconectar el equipo.
+
+### P-08. Auditoría y correcciones
+
+- **Problema planteado:** "Audita de forma estricta y honesta el proyecto… contra las especificaciones del Segundo Instrumento… NO modifiques archivos todavía." Después: "Aplica 1-7".
+- **Respuesta de la IA:** La auditoría encontró que faltaba la **pantalla de inicio** (presentación y acceso a las funciones). También encontró que:
+  - "Guardar" podía insertar duplicados con varios toques;
+  - un error de SQLite dejaba la lista cargando para siempre;
+  - la clasificación sólo se limitaba en la interfaz;
+  - faltaban las capturas, el video y CP-17.
+- **Modificaciones realizadas:**
+  - **Pantalla de inicio:** se creó `lib/screens/inicio_screen.dart` (presentación, contador y accesos) y se agregó `cerrarSesion()`, que vacía la pila de navegación.
+  - **Formulario:** estado `_guardando`; `try/catch` al cargar, guardar y eliminar, con estado de error y "Reintentar"; avisos "Libro agregado", "Cambios guardados" y "Libro eliminado".
+  - **Base de datos:** `DatabaseHelper.esValido` y `CHECK` de clasificación; reintento si falla la apertura de la base.
+  - **Nombre:** "Biblioteca UdeC" en Android, iOS, web y `pubspec.yaml`.
+  - **Pruebas:** 5 pruebas automatizadas.
+  - **Repositorio:** se mantuvo `Programacion` como repositorio oficial.
+- **Cómo se verificó:**
+  - `flutter analyze` sin problemas, `flutter test` 5/5 y `flutter build apk --release`.
+  - En el emulador Android con el APK release: pantalla de inicio; agregar con el respaldo en modo avión (CP-10); tres toques a "Guardar" que crearon un solo libro (CP-26); persistencia tras `am force-stop` (CP-17); eliminar con aviso (CP-27); tema oscuro.
+- **Qué se aprendió:** Auditar contra la rúbrica antes de entregar revela huecos que las pruebas del flujo feliz no muestran. La robustez (doble toque, fallos de la base) también es parte de la retroalimentación al usuario.

@@ -8,6 +8,7 @@ Alumno: Diego Emiliano Martínez Enciso (20215319).
 ## Funcionalidades
 
 - Inicio de sesión con validación de correo y contraseña (usuario de prueba local).
+- Pantalla de inicio con la presentación del proyecto, el contador de libros y accesos a "Mis libros", "Agregar libro" y el cambio de tema.
 - Lista de libros en tarjetas (título, autor, editorial, fecha y clasificación), con buscador por título y filtro por clasificación hechos en SQL.
 - Al crear la base por primera vez se precargan los 5 libros de `assets/libros_ejemplo.json`.
 - Agregar, editar y eliminar libros (con diálogo de confirmación).
@@ -71,11 +72,12 @@ lib/
   models/libro.dart              Modelo Libro: toMap, fromMap, fromJson
   services/database_helper.dart  SQLite: precarga, insertLibro, getLibros, buscarLibros, updateLibro, deleteLibro
   services/api_service.dart      Open Library: buscarLibroPorTitulo (+ respaldo local)
-  screens/login_screen.dart      Inicio de sesión
+  screens/login_screen.dart      Inicio de sesión y cerrarSesion()
+  screens/inicio_screen.dart     Presentación del proyecto y accesos a los módulos
   screens/libros_screen.dart     Lista, buscador y eliminación
   screens/libro_form_screen.dart Formulario para agregar y editar
 assets/libros_ejemplo.json       5 libros de precarga y respaldo sin internet
 web/sqlite3.wasm, sqflite_sw.js  Motor SQLite para la versión web
-test/widget_test.dart            Prueba del modelo
+test/widget_test.dart            5 pruebas: modelo, reglas de la BD y validadores de login y formulario
 Proyecto APP_Ordinario/          Entregables: documentación, bitácora, pruebas y evidencias
 ```

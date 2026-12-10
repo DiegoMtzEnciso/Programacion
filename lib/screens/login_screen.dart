@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/glass.dart';
-import 'libros_screen.dart';
+import 'inicio_screen.dart';
+
+/// Cierra la sesión y deja sólo el login en la pila de navegación.
+void cerrarSesion(BuildContext context) => Navigator.of(context)
+    .pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -26,7 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_correo.text.trim() == _correoDemo && _password.text == _passwordDemo) {
       Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (_) => const LibrosScreen()));
+          context, MaterialPageRoute(builder: (_) => const InicioScreen()));
     } else {
       setState(() => _error = 'Correo o contraseña incorrectos');
     }

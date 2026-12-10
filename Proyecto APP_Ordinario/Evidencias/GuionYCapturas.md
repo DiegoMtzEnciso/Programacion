@@ -26,8 +26,9 @@ Tómalas desde el celular con el APK, o en Chrome con `flutter run -d chrome`.
 | 9 | `09_selector_fecha.png` | Calendario con los días futuros deshabilitados | Toca el campo Fecha de edición. |
 | 10 | `10_modo_oscuro.png` | Lista "Mis libros" en modo oscuro | Toca el botón de luna en la barra superior. |
 | 11 | `11_respaldo_local.png` | Aviso "…datos del respaldo local (libros_ejemplo.json)" con la fecha llena | En modo avión, busca "El principito". |
+| 12 | `12_inicio.png` | Pantalla "Inicio" con la presentación, el contador y los accesos | Inicia sesión con el usuario de prueba. |
 
-Las capturas 8 a 11 no estaban en la lista original, pero el Documento Técnico usa la 8 y la 9, y la 10 y la 11 muestran el tema oscuro y el respaldo.
+Las capturas 8 a 12 no estaban en la lista original, pero el Documento Técnico usa la 8 y la 9, la 10 y la 11 muestran el tema oscuro y el respaldo, y la 12 la pantalla de inicio.
 
 ## Guion del video (3 minutos)
 
@@ -41,7 +42,7 @@ Graba la pantalla del celular (o de Chrome) con audio. Habla en primera persona.
 | 0:10 | Presionar Entrar con todo vacío | "Ambos campos son obligatorios; el error aparece debajo de cada uno." |
 | 0:20 | Escribir `malo@ucol` y `123`, Entrar | "Se valida el formato del correo y que la contraseña tenga al menos 6 caracteres." |
 | 0:35 | Escribir `otro@ucol.mx` / `Incorrecta1`, Entrar | "Con datos bien escritos pero que no son del usuario, muestra 'Correo o contraseña incorrectos'." |
-| 0:45 | Escribir `demo@ucol.mx` / `Demo1234`, Entrar | "Con el usuario de prueba entra a la lista de libros." |
+| 0:45 | Tocar "Usar" y luego Entrar | "Con el usuario de prueba entra a la pantalla de inicio: presenta el proyecto, cuenta los libros y da acceso a los módulos." |
 
 ### Minuto 2 (1:00 – 2:00): CRUD
 

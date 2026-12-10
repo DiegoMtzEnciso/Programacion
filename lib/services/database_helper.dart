@@ -13,7 +13,16 @@ class DatabaseHelper {
   // Se guarda el Future para que consultas simultáneas abran la base una sola vez.
   Future<Database> get database => _db ??= _abrir();
 
-  Future<Database> _abrir() async => openDatabase(
+  Future<Database> _abrir() async {
+    try {
+      return await _abrirBase();
+    } catch (_) {
+      _db = null; // el siguiente intento vuelve a abrir en lugar de repetir el error
+      rethrow;
+    }
+  }
+
+  Future<Database> _abrirBase() async => openDatabase(
         join(await getDatabasesPath(), 'biblioteca.db'),
         version: 2,
         onCreate: (db, version) async {
@@ -23,7 +32,7 @@ class DatabaseHelper {
               titulo TEXT NOT NULL,
               autor TEXT NOT NULL,
               editorial TEXT NOT NULL,
-              clasificacion TEXT NOT NULL,
+              clasificacion TEXT NOT NULL CHECK (clasificacion IN ($_listaSql)),
               fechaEdicion TEXT NOT NULL
             )
           ''');
@@ -42,13 +51,32 @@ class DatabaseHelper {
     if ((total ?? 0) > 0) return;
     final lote = db.batch();
     for (final l in await ApiService.librosDeEjemplo()) {
-      lote.insert('libros', l.toMap());
+      if (esValido(l)) lote.insert('libros', l.toMap());
     }
     await lote.commit(noResult: true);
   }
 
-  Future<int> insertLibro(Libro libro) async =>
-      (await database).insert('libros', libro.toMap());
+  static final _listaSql =
+      Libro.clasificaciones.map((c) => "'$c'").join(', ');
+  static final _formatoFecha = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+  /// Regla de negocio: una de las 6 clasificaciones y fecha yyyy-MM-dd real.
+  static bool esValido(Libro l) =>
+      Libro.clasificaciones.contains(l.clasificacion) &&
+      _formatoFecha.hasMatch(l.fechaEdicion) &&
+      DateTime.tryParse(l.fechaEdicion) != null;
+
+  static void _validar(Libro l) {
+    if (!esValido(l)) {
+      throw ArgumentError(
+          'Clasificación "${l.clasificacion}" o fecha "${l.fechaEdicion}" no válida');
+    }
+  }
+
+  Future<int> insertLibro(Libro libro) async {
+    _validar(libro);
+    return (await database).insert('libros', libro.toMap());
+  }
 
   Future<List<Libro>> getLibros() => buscarLibros();
 
@@ -79,8 +107,11 @@ class DatabaseHelper {
           await (await database).rawQuery('SELECT COUNT(*) FROM libros')) ??
       0;
 
-  Future<int> updateLibro(Libro libro) async => (await database)
-      .update('libros', libro.toMap(), where: 'id = ?', whereArgs: [libro.id]);
+  Future<int> updateLibro(Libro libro) async {
+    _validar(libro);
+    return (await database).update('libros', libro.toMap(),
+        where: 'id = ?', whereArgs: [libro.id]);
+  }
 
   Future<int> deleteLibro(int id) async =>
       (await database).delete('libros', where: 'id = ?', whereArgs: [id]);
