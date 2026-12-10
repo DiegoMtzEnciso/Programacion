@@ -59,7 +59,7 @@ Desarrollar una aplicación en Flutter que permita administrar un catálogo de l
 
 1. Implementar un inicio de sesión con validación de correo (formato) y contraseña (mínimo 6 caracteres).
 2. Diseñar el modelo `Libro` con sus conversiones `toMap()`, `fromMap()` y `fromJson()`.
-3. Crear la tabla `libros` en SQLite y las operaciones `insertLibro`, `getLibros`, `updateLibro` y `deleteLibro`.
+3. Crear la tabla `libros` en SQLite, precargarla con libros de ejemplo y programar las operaciones `insertLibro`, `getLibros`, `buscarLibros`, `updateLibro` y `deleteLibro`.
 4. Consumir el endpoint `search.json` de Open Library para autocompletar título, autor y editorial, con respaldo local sin internet.
 5. Construir una interfaz limpia con lista, buscador por título, formulario validado, selector de fecha y confirmación de eliminación.
 6. Verificar el funcionamiento con una matriz de pruebas y generar el APK de la aplicación.
@@ -99,15 +99,17 @@ Desarrollar una aplicación en Flutter que permita administrar un catálogo de l
 | RF-02 | El correo es obligatorio y debe tener formato válido; la contraseña es obligatoria y de mínimo 6 caracteres. Los errores se muestran debajo de cada campo. |
 | RF-03 | Sólo el usuario de prueba `demo@ucol.mx` / `Demo1234` puede entrar; de lo contrario se muestra un error. |
 | RF-04 | Mostrar la lista de libros con título, autor y clasificación. |
-| RF-05 | Buscar en la lista por título. |
+| RF-05 | Buscar en la lista por título y filtrar por clasificación. |
 | RF-06 | Mostrar "No hay libros, agrega el primero" cuando no haya registros. |
 | RF-07 | Agregar un libro desde un botón flotante. |
 | RF-08 | Editar un libro al tocarlo en la lista. |
 | RF-09 | Eliminar un libro previa confirmación "¿Eliminar este libro?". |
 | RF-10 | En el formulario, todos los campos son obligatorios; la fecha se elige con selector y no puede ser futura. |
 | RF-11 | Autocompletar título, autor y editorial consultando Open Library por título. |
-| RF-12 | Si no hay internet, usar `assets/libros_ejemplo.json` como respaldo. |
+| RF-12 | Si no hay internet o Open Library no tiene resultados, usar `assets/libros_ejemplo.json` como respaldo e indicar de dónde vinieron los datos. |
 | RF-13 | Al guardar, regresar a la lista actualizada. |
+| RF-14 | Precargar los 5 libros de ejemplo la primera vez que se crea la base de datos. |
+| RF-15 | Cambiar entre tema claro y oscuro con un clic desde cualquier pantalla. |
 
 ## 7.2 Requerimientos no funcionales
 
@@ -127,7 +129,7 @@ Desarrollar una aplicación en Flutter que permita administrar un catálogo de l
 ```mermaid
 flowchart LR
     A[LoginScreen] -- credenciales correctas<br>pushReplacement --> B[LibrosScreen]
-    B -- Nuevo libro --> C[LibroFormScreen<br>Agregar libro]
+    B -- Agregar libro --> C[LibroFormScreen<br>Agregar libro]
     B -- tocar libro --> D[LibroFormScreen<br>Editar libro]
     C -- Guardar: pop true --> B
     D -- Guardar: pop true --> B
@@ -138,27 +140,46 @@ flowchart LR
 
 Se usa `Navigator.pushReplacement` al entrar para que el botón "atrás" no regrese al login. El formulario devuelve `true` con `Navigator.pop(context, true)` y la lista vuelve a consultar SQLite sólo en ese caso.
 
-## 8.2 Diseño visual
+## 8.2 Diseño visual y temas
 
-El tema se define en `main.dart` con `ThemeData(useMaterial3: true)`:
+La app tiene dos temas Material 3 definidos en `lib/theme/app_theme.dart` (`construirTema(Brightness)`). Se cambia entre ellos con un clic desde el botón de sol/luna, que está en la barra superior del login y en el `AppBar` de la lista y del formulario.
 
-| Elemento | Valor |
-|---|---|
-| Color principal (AppBar, botones, foco) | Azul marino `#1E2A5A` (semilla de `ColorScheme.fromSeed`) |
-| Color de acento (botón "Nuevo libro", avisos de éxito) | Teal `#0F8B7D` |
-| Fondo de pantallas | Neutro suave `#F5F7FB` |
-| Tarjetas (`CardThemeData`) | Blancas, sin sombra, borde sutil `outlineVariant`, esquinas de 16 px |
-| Campos (`InputDecorationTheme`) | Fondo blanco, esquinas de 14 px, icono al inicio, borde de 2 px al enfocar |
-| Botones principales | 52 px de alto, esquinas de 14 px, texto de 16 px en negritas |
-| `SnackBar` | Flotante, verde azulado si es éxito y rojo si es error, con icono |
+| Elemento | Tema claro | Tema oscuro |
+|---|---|---|
+| Fondo | Degradado `#F8FAFC` → `#E0E7FF` | `#09090B` → `#130B26` |
+| Color principal | Índigo `#4F46E5` | Morado `#8B5CF6` |
+| Acento | Cian `#0891B2` | Cian `#22D3EE` |
+| `AppBar` | Azul oscuro `#1E1B4B`, texto blanco | `#09090B`, texto blanco |
+| Superficies | Vidrio blanco al 62 % con borde índigo al 16 % | Vidrio blanco al 6 % con borde blanco al 12 % |
 
-Criterios de UX aplicados:
+Elementos comunes de ambos temas:
+- **Campos:** esquinas de 14 px, icono al inicio y borde de 2 px al enfocar.
+- **Botones principales:** 52 px de alto.
+- **`SnackBar`:** flotante y con icono; en cian si es éxito y en rojo si es error.
 
-- **Jerarquía:** el título del libro va en negritas; autor, editorial y fecha van en gris con iconos pequeños; la clasificación es un badge de color propio (por ejemplo, Novela en rosa y Ciencia en verde azulado).
-- **Retroalimentación:** errores en rojo debajo de cada campo y validación al escribir en el login; indicador de carga mientras responde la API; avisos en `SnackBar`.
+### Superficies de vidrio (glassmorphism)
+
+Las tarjetas (`GlassCard` en `lib/widgets/glass.dart`) desenfocan lo que tienen detrás con `ClipRRect` + `BackdropFilter(ImageFilter.blur(sigmaX: 12, sigmaY: 12))`. Encima llevan un relleno translúcido y un borde semitransparente hecho con `withValues(alpha: …)`. Para que el desenfoque se note, `GlassBackground` pinta un degradado con dos manchas de color (principal y acento).
+
+El texto usa siempre `onSurface` y `onSurfaceVariant` del tema activo, así que el contraste se mantiene en los dos modos. Los badges de clasificación aclaran su color en modo oscuro y lo oscurecen en modo claro.
+
+### Cambio de tema con glass crossfade
+
+1. `temaApp` es un `ValueNotifier<ThemeMode>` global. `alternarTema()` lo cambia y un `ValueListenableBuilder` le pasa el `themeMode` nuevo al `MaterialApp`.
+2. `MaterialApp` interpola los colores del tema viejo y del nuevo con `themeAnimationDuration: 420 ms` y `themeAnimationCurve: Curves.easeInOutCubic`.
+3. Al mismo tiempo, `GlassThemeTransition` pone sobre toda la app un velo de vidrio esmerilado. Ese velo es un `BackdropFilter` de desenfoque 12 que aparece y desaparece con `FadeTransition` (opacidad 0 → 1 → 0) y `ScaleTransition` (de 1.03 a 1.0).
+4. El icono del botón cambia con `AnimatedSwitcher` mediante `FadeTransition` + `ScaleTransition` + `RotationTransition`.
+
+El velo no reconstruye las pantallas. Por eso la navegación, el texto del buscador y lo escrito en el formulario se conservan al cambiar de tema. Además ignora los toques (`IgnorePointer`) y sólo existe mientras dura la animación.
+
+### Criterios de UX
+
+- **Jerarquía:** el título del libro va en negritas; autor, editorial y fecha van con iconos pequeños; la clasificación es un badge de color propio.
+- **Contexto:** el encabezado saluda según la hora y dice cuántos libros hay o cuántos se muestran de cuántos.
+- **Retroalimentación:** errores en rojo debajo de cada campo (en el login, al escribir); indicador de carga en el botón de la API; el aviso dice si los datos vinieron de Open Library o del respaldo local.
 - **Prevención de errores:** la fecha es de sólo lectura y se elige con calendario; los días futuros están bloqueados; eliminar pide confirmación.
-- **Acciones visibles:** botones "Editar" y "Eliminar" en cada tarjeta, "Nuevo libro" siempre visible y "Guardar" fijo al pie del formulario.
-- **Estados vacíos:** distinguen "no hay libros" de "ningún resultado", y cada uno ofrece una acción (agregar o limpiar filtros).
+- **Acciones visibles:** "Editar" y "Eliminar" en cada tarjeta, "Agregar libro" siempre visible y "Guardar" fijo al pie del formulario.
+- **Estados vacíos:** distinguen "no hay libros" de "ningún resultado", y cada uno ofrece una acción.
 
 # 9. Interfaces
 
@@ -172,12 +193,17 @@ Validaciones del correo y de la contraseña debajo de cada campo, y mensaje "Cor
 ### 9.2 Inicio de sesión correcto
 ![Login correcto](../Evidencias/Capturas/02_login_correcto.png)
 
-Encabezado "Biblioteca UdeC" con el logotipo y una tarjeta con dos campos: correo (icono de sobre) y contraseña (icono de candado y botón para mostrarla u ocultarla). Abajo están el botón "Entrar", el chip "Autocompletar demo" y las credenciales de prueba visibles.
+Arriba a la derecha está el botón de cambio de tema. Al centro aparecen el logotipo con degradado, "Biblioteca UdeC" y una tarjeta de vidrio con el correo (icono de sobre) y la contraseña (icono de candado y botón para mostrarla u ocultarla), más el botón "Entrar". Debajo hay un panel "Usuario de prueba" con `demo@ucol.mx · Demo1234` visibles y el botón "Usar", que llena ambos campos con un toque.
 
 ### 9.3 Lista vacía
 ![Lista vacía](../Evidencias/Capturas/03_lista_vacia.png)
 
-En la barra superior están el título "Mis libros", el contador de libros visibles y el botón para cerrar sesión. Debajo van el buscador redondeado (con botón para limpiar) y los chips de clasificación (Todas, General, Infantil, Juvenil, Académica, Novela, Ciencia). Al centro, el estado vacío "No hay libros, agrega el primero" con el botón "Agregar libro", y en la esquina el botón flotante "Nuevo libro".
+En el `AppBar` están "Mis libros", el botón de tema y el de cerrar sesión. Debajo van:
+- el encabezado de vidrio con el saludo, el contador y el número de libros visibles;
+- el buscador redondeado, con botón para limpiar;
+- los chips de clasificación (Todas, General, Infantil, Juvenil, Académica, Novela, Ciencia).
+
+Si se borraron todos los libros aparece "No hay libros, agrega el primero" con el botón "Agregar libro". La primera vez la lista no está vacía porque trae los 5 libros precargados. El botón flotante "Agregar libro" siempre está visible.
 
 ### 9.4 Lista con libros
 ![Lista con libros](../Evidencias/Capturas/04_lista_con_libros.png)
@@ -187,17 +213,19 @@ Cada libro es una tarjeta con:
 - autor, editorial y fecha de edición legible (por ejemplo, "1 dic 2026");
 - los botones "Editar" y "Eliminar".
 
-Tocar la tarjeta también abre la edición. La lista va ordenada por título y se filtra a la vez por búsqueda y por chip. Si no hay coincidencias aparece "Ningún libro coincide con la búsqueda" con el botón "Limpiar filtros".
+Tocar la tarjeta también abre la edición. La lista va ordenada por título. La búsqueda y el chip se aplican juntos en una consulta SQL (`buscarLibros`), y el encabezado indica "Mostrando X de N libros". Si no hay coincidencias aparece "Ningún libro coincide con la búsqueda" con el botón "Limpiar filtros".
 
 ### 9.5 Agregar libro con búsqueda en la API
 ![Agregar con API](../Evidencias/Capturas/05_agregar_busqueda_api.png)
 
-El formulario está dividido en tres tarjetas:
-- **"Buscar en Open Library"** (destacada en verde azulado): el título y el botón de búsqueda, que muestra un indicador de carga mientras responde la API.
+El formulario está dividido en tres tarjetas de vidrio:
+- **"Título"** (con tinte cian): el campo de título y el botón "Autocompletar desde Open Library", que muestra "Buscando…" con un indicador de carga.
 - **"Datos del libro":** autor y editorial.
 - **"Clasificación y fecha":** la lista desplegable con las 6 clasificaciones y el campo de fecha, de sólo lectura y con botón de calendario.
 
-El botón "Guardar" queda fijo al pie. Al encontrar el libro, la app llena título, autor y editorial y muestra "Datos completados desde la API: revisa autor y editorial".
+El botón "Guardar" queda fijo al pie. El aviso dice de dónde vinieron los datos:
+- "Autor y editorial obtenidos de Open Library".
+- "Sin conexión o sin resultados en Open Library: datos del respaldo local (libros_ejemplo.json)". En este caso también se llena la fecha de edición.
 
 ### 9.6 Validaciones del formulario
 ![Validaciones](../Evidencias/Capturas/08_formulario_validaciones.png)
@@ -217,7 +245,11 @@ El mismo formulario con el título "Editar libro" y los datos precargados.
 
 # 10. Arquitectura y estructura
 
-La aplicación sigue una arquitectura por capas sencilla: **pantallas** (interfaz y validación), **servicios** (acceso a datos local y remoto) y **modelo**.
+La aplicación sigue una arquitectura por capas sencilla:
+- **Pantallas:** interfaz y validación.
+- **Tema y widgets:** apariencia compartida y cambio de tema.
+- **Servicios:** acceso a datos local y remoto.
+- **Modelo.**
 
 ```mermaid
 flowchart TB
@@ -225,6 +257,10 @@ flowchart TB
         L[login_screen.dart]
         LS[libros_screen.dart]
         F[libro_form_screen.dart]
+    end
+    subgraph T[Tema - lib/theme y lib/widgets]
+        TH[app_theme.dart<br>temaApp / construirTema]
+        G[glass.dart<br>GlassCard / ThemeToggleButton<br>GlassThemeTransition]
     end
     subgraph S[Servicios - lib/services]
         DB[database_helper.dart<br>DatabaseHelper.instance]
@@ -234,14 +270,17 @@ flowchart TB
     SQL[(SQLite<br>biblioteca.db / tabla libros)]
     OL[[Open Library<br>search.json]]
     J[/assets/libros_ejemplo.json/]
+    UI --> G
+    G --> TH
     LS --> DB
     F --> DB
     F --> API
     DB --> M
     API --> M
     DB --> SQL
+    DB -. precarga .-> J
     API --> OL
-    API -. sin internet .-> J
+    API -. sin internet o sin resultados .-> J
 ```
 
 ## 10.1 Estructura de carpetas
@@ -249,18 +288,22 @@ flowchart TB
 ```
 pequena_app_biblioteca/
 ├── lib/
-│   ├── main.dart                      Punto de entrada y tema
+│   ├── main.dart                      Punto de entrada, temas y glass crossfade
+│   ├── theme/
+│   │   └── app_theme.dart             temaApp (ValueNotifier) y temas claro/oscuro
+│   ├── widgets/
+│   │   └── glass.dart                 GlassCard, GlassBackground, ThemeToggleButton, GlassThemeTransition
 │   ├── models/
 │   │   └── libro.dart                 Modelo Libro
 │   ├── services/
-│   │   ├── database_helper.dart       CRUD en SQLite
-│   │   └── api_service.dart           Consumo de Open Library
+│   │   ├── database_helper.dart       CRUD, búsqueda/filtro y precarga en SQLite
+│   │   └── api_service.dart           Consumo de Open Library y respaldo local
 │   └── screens/
 │       ├── login_screen.dart          Inicio de sesión
 │       ├── libros_screen.dart         Lista, buscador, eliminar
 │       └── libro_form_screen.dart     Agregar / editar
 ├── assets/
-│   └── libros_ejemplo.json            Respaldo sin internet (5 libros)
+│   └── libros_ejemplo.json            Precarga y respaldo sin internet (5 libros)
 ├── web/
 │   ├── sqlite3.wasm                   Motor SQLite para Chrome
 │   └── sqflite_sw.js
@@ -278,9 +321,28 @@ void main() {
   if (kIsWeb) databaseFactory = databaseFactoryFfiWebNoWebWorker;
   runApp(const BibliotecaApp());
 }
-```
 
-`BibliotecaApp` define un `MaterialApp` con `home: LoginScreen()` y el tema Material 3 descrito en el apartado 8.2: azul marino `Color(0xFF1E2A5A)`, acento teal `Color(0xFF0F8B7D)` y botones de 52 px de alto.
+class BibliotecaApp extends StatelessWidget {
+  const BibliotecaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: temaApp,
+      builder: (context, modo, _) => MaterialApp(
+        title: 'Biblioteca UdeC',
+        theme: construirTema(Brightness.light),
+        darkTheme: construirTema(Brightness.dark),
+        themeMode: modo,
+        themeAnimationDuration: duracionTema, // 420 ms
+        themeAnimationCurve: curvaTema,       // Curves.easeInOutCubic
+        builder: (context, child) => GlassThemeTransition(child: child!),
+        home: const LoginScreen(),
+      ),
+    );
+  }
+}
+```
 
 # 11. Modelo de datos
 
@@ -415,7 +477,7 @@ GET https://openlibrary.org/search.json?q=The+Hobbit&fields=title,author_name,pu
 
 | Campo JSON | Campo del formulario | Si falta |
 |---|---|---|
-| `docs[0].title` | Título | cadena vacía |
+| `docs[0].title` | Título | el título escrito |
 | `docs[0].author_name[0]` | Autor | cadena vacía |
 | `docs[0].publisher[0]` | Editorial | cadena vacía |
 
@@ -427,34 +489,40 @@ static Future<Map<String, String>?> buscarLibroPorTitulo(String titulo) async {
         {'q': titulo, 'fields': 'title,author_name,publisher', 'limit': '1'});
     final res = await http.get(uri).timeout(const Duration(seconds: 10));
     if (res.statusCode == 200) {
-      final docs = jsonDecode(res.body)['docs'] as List;
-      if (docs.isEmpty) return null;
-      final d = docs[0];
-      return {
-        'titulo': d['title'] ?? '',
-        'autor': (d['author_name'] as List?)?.first ?? '',
-        'editorial': (d['publisher'] as List?)?.first ?? '',
-      };
+      final docs = (jsonDecode(res.body)['docs'] as List?) ?? const [];
+      if (docs.isNotEmpty) {
+        final d = docs[0] as Map<String, dynamic>;
+        return {
+          'titulo': (d['title'] as String?) ?? titulo,
+          'autor': _primero(d['author_name']),
+          'editorial': _primero(d['publisher']),
+          'fuente': fuenteOpenLibrary,
+        };
+      }
     }
   } catch (_) {
-    // Sin conexión o error: se usa el respaldo local.
+    // Sin conexión, tiempo agotado o JSON inesperado: se usa el respaldo.
   }
   return _buscarEnEjemplos(titulo);
 }
+
+static String _primero(Object? lista) =>
+    lista is List && lista.isNotEmpty ? '${lista.first}' : '';
 ```
+
+`_primero` evita errores cuando `author_name` o `publisher` faltan, vienen vacíos o no son listas.
 
 ## 12.4 Comportamiento según el resultado
 
 | Situación | Resultado en la app |
 |---|---|
-| 200 con `docs` | Llena los 3 campos y muestra "Datos completados desde la API" |
-| 200 con `docs` vacío | "No se encontró el libro" |
-| Código distinto de 200, sin conexión o más de 10 s | Busca en `assets/libros_ejemplo.json` un título que contenga el texto; si lo encuentra, llena los campos; si no, "No se encontró el libro" |
+| 200 con `docs` | Llena título, autor y editorial; aviso "Autor y editorial obtenidos de Open Library" |
+| 200 con `docs` vacío, código distinto de 200, sin conexión o más de 10 s | Busca en `assets/libros_ejemplo.json` un título que contenga el texto. Si lo encuentra, llena título, autor, editorial y fecha, con el aviso "…datos del respaldo local (libros_ejemplo.json)". Si no, "No se encontró el libro en Open Library ni en el respaldo local" |
 | Título vacío | "Escribe un título para buscar" (no se hace la petición) |
 
 ## 12.5 Respaldo local (`assets/libros_ejemplo.json`)
 
-Contiene 5 libros con los mismos campos del modelo, uno por clasificación principal: *Cien años de soledad* (Novela), *El principito* (Infantil), *Harry Potter y la piedra filosofal* (Juvenil), *Breve historia del tiempo* (Ciencia) y *Cálculo de una variable* (Académica). Se lee con `rootBundle.loadString` y se convierte con `Libro.fromJson`.
+Contiene 5 libros con los mismos campos del modelo, uno por clasificación principal: *Cien años de soledad* (Novela), *El principito* (Infantil), *Harry Potter y la piedra filosofal* (Juvenil), *Breve historia del tiempo* (Ciencia) y *Cálculo de una variable* (Académica). `ApiService.librosDeEjemplo()` lo lee con `rootBundle.loadString` y lo convierte con `Libro.fromJson`. Se usa en dos lugares: como respaldo de la búsqueda y para la precarga de la base de datos.
 
 En Android, el APK release declara `<uses-permission android:name="android.permission.INTERNET"/>` en `android/app/src/main/AndroidManifest.xml`; sin él la petición fallaría y siempre se usaría el respaldo.
 
@@ -463,30 +531,46 @@ En Android, el APK release declara `<uses-permission android:name="android.permi
 - **Android:** `sqflite` crea el archivo `biblioteca.db` en el directorio de bases de datos de la app (`getDatabasesPath()`), unido con `path.join`.
 - **Chrome:** `sqflite_common_ffi_web` ejecuta SQLite compilado a WebAssembly (`web/sqlite3.wasm`) y guarda la base en IndexedDB del navegador. Los datos permanecen mientras se use el mismo navegador y la misma dirección (origen).
 
-`DatabaseHelper` es un singleton que abre la base una sola vez (`_db ??= await openDatabase(...)`) y crea la tabla en `onCreate` (versión 1).
+`DatabaseHelper` es un singleton. Guarda el `Future` de apertura, así que aunque varias consultas lleguen al mismo tiempo la base se abre una sola vez.
+
+**Precarga.** La base está en la versión 2:
+- **`onCreate`:** crea la tabla y, si está vacía, inserta en un `batch` los 5 libros de `libros_ejemplo.json`.
+- **`onUpgrade` (v1 → v2):** aplica la misma precarga a las bases creadas antes de esta versión.
+
+Como sólo corre al crear o actualizar la base, si el usuario borra todos sus libros no vuelven a aparecer.
 
 | Función | Operación SQL | Devuelve |
 |---|---|---|
 | `insertLibro(Libro libro)` | `INSERT INTO libros` | id generado |
-| `getLibros()` | `SELECT * FROM libros ORDER BY titulo` | `List<Libro>` |
+| `getLibros()` | `SELECT * FROM libros ORDER BY titulo COLLATE NOCASE` | `List<Libro>` |
+| `buscarLibros({texto, clasificacion})` | `SELECT … WHERE titulo LIKE ? AND clasificacion = ?` (cada condición sólo si aplica) | `List<Libro>` |
+| `contarLibros()` | `SELECT COUNT(*) FROM libros` | `int` |
 | `updateLibro(Libro libro)` | `UPDATE libros ... WHERE id = ?` | filas afectadas |
 | `deleteLibro(int id)` | `DELETE FROM libros WHERE id = ?` | filas afectadas |
 
 ```dart
-Future<int> insertLibro(Libro libro) async =>
-    (await database).insert('libros', libro.toMap());
-
-Future<List<Libro>> getLibros() async {
-  final rows = await (await database).query('libros', orderBy: 'titulo');
+Future<List<Libro>> buscarLibros({String texto = '', String? clasificacion}) async {
+  final filtros = <String>[];
+  final args = <Object>[];
+  if (texto.trim().isNotEmpty) {
+    filtros.add('titulo LIKE ?');
+    args.add('%${texto.trim()}%');
+  }
+  if (clasificacion != null) {
+    filtros.add('clasificacion = ?');
+    args.add(clasificacion);
+  }
+  final rows = await (await database).query(
+    'libros',
+    where: filtros.isEmpty ? null : filtros.join(' AND '),
+    whereArgs: args.isEmpty ? null : args,
+    orderBy: 'titulo COLLATE NOCASE',
+  );
   return rows.map(Libro.fromMap).toList();
 }
-
-Future<int> updateLibro(Libro libro) async => (await database)
-    .update('libros', libro.toMap(), where: 'id = ?', whereArgs: [libro.id]);
-
-Future<int> deleteLibro(int id) async =>
-    (await database).delete('libros', where: 'id = ?', whereArgs: [id]);
 ```
+
+La pantalla de lista llama a `buscarLibros` y `contarLibros` en paralelo cada vez que cambia el texto o el chip. Lleva un contador de consultas para ignorar las respuestas viejas cuando se escribe rápido.
 
 Las consultas usan parámetros (`whereArgs`) en lugar de concatenar texto, lo que evita inyección SQL.
 
@@ -518,7 +602,7 @@ El campo de fecha es de sólo lectura (`readOnly: true`); sólo se llena con el 
 | Error | Manejo |
 |---|---|
 | Sin conexión, tiempo agotado o código ≠ 200 | Se captura con `try/catch` y se usa el JSON local |
-| Sin resultados | `SnackBar` "No se encontró el libro" |
+| Sin resultados ni en Open Library ni en el respaldo | `SnackBar` "No se encontró el libro en Open Library ni en el respaldo local" |
 | Pantalla cerrada mientras responde la API | Se revisa `mounted` antes de actualizar la interfaz |
 | Eliminar por accidente | Diálogo de confirmación; sólo con "Eliminar" se borra |
 
@@ -530,7 +614,7 @@ Las pruebas se ejecutaron el 2026-12-10 en la versión web (navegador Chromium) 
 |---|---|---|
 | Análisis estático | `flutter analyze` | No issues found |
 | Prueba unitaria del modelo | `flutter test` | All tests passed (1/1) |
-| Pruebas funcionales | Navegador, manual | 18 de 20 casos aprobados, 2 pendientes en Android |
+| Pruebas funcionales | Navegador, manual | 23 de 24 casos aprobados, 1 pendiente en Android |
 
 Resumen de la matriz:
 
@@ -545,7 +629,7 @@ Resumen de la matriz:
 | CP-07 | Agregar sin título | Sí |
 | CP-08 | Fecha futura bloqueada | Sí |
 | CP-09 | Buscar en API con internet | Sí |
-| CP-10 | Buscar en API sin internet | Pendiente |
+| CP-10 | Buscar en API sin internet | Sí |
 | CP-11 | Agregar completo | Sí |
 | CP-12 | Buscador de la lista | Sí |
 | CP-13 | Editar | Sí |
@@ -556,6 +640,10 @@ Resumen de la matriz:
 | CP-18 | Modelo `toMap`/`fromMap` | Sí |
 | CP-19 | Filtro por clasificación | Sí |
 | CP-20 | Autocompletar demo | Sí |
+| CP-21 | Precarga de 5 libros | Sí |
+| CP-22 | Cambio de tema con glass crossfade | Sí |
+| CP-23 | Estado al cambiar de tema | Sí |
+| CP-24 | Cerrar sesión | Sí |
 
 Prueba automatizada (`test/widget_test.dart`):
 
@@ -580,6 +668,7 @@ Se utilizó **Claude Code** (Anthropic) como asistente de programación. La IA g
 | P-04 | La prueba de plantilla rompía `flutter analyze` | Prueba del modelo |
 | P-05 | Entregables finales | APK, Git, documentación; se agregó el permiso INTERNET |
 | P-06 | Rediseño de la interfaz (UI/UX) | Tema Material 3, tarjetas, chips de filtro y formulario por secciones, sin cambiar la lógica |
+| P-07 | Refactor con tema claro/oscuro y glass crossfade | Temas con `ValueNotifier`, superficies de vidrio, precarga, búsqueda/filtro en SQL y fuente de los datos de la API |
 
 El detalle de cada prompt (problema planteado, respuesta, modificaciones, verificación y aprendizaje) está en `Bitacora/BitacoraDesarrollo.md`. Todo el código generado se revisó y se probó antes de aceptarse; cuando una prueba falló, se reportó y se corrigió en lugar de darla por buena.
 
@@ -593,6 +682,8 @@ El detalle de cada prompt (problema planteado, respuesta, modificaciones, verifi
 | 4 | `flutter analyze` marcaba error en `test/widget_test.dart` | La prueba de plantilla usaba `MyApp`, que ya no existe | Sustituirla por una prueba del modelo `Libro` |
 | 5 | El servidor de pruebas no arrancaba: "Solo se permite un uso de cada dirección de socket" | Un proceso anterior de `flutter run` seguía ocupando el puerto 8085 | Detener ese proceso antes de volver a lanzar |
 | 6 | En el APK release la API no tendría acceso a internet | Flutter sólo declara el permiso `INTERNET` en los manifiestos de debug y profile | Agregar `<uses-permission android:name="android.permission.INTERNET"/>` al manifiesto principal |
+| 7 | Cambiar de tema reconstruyendo la app con `AnimatedSwitcher` habría perdido la navegación y lo escrito | El `AnimatedSwitcher` reemplaza el árbol de widgets completo | Dejar que `MaterialApp` interpole los colores y animar encima sólo un velo de vidrio (`GlassThemeTransition`); el `AnimatedSwitcher` se usa en el icono |
+| 8 | El saludo decía "Buenos días" a las 2 a. m. | La condición sólo revisaba `hora < 12` | "Buenos días" de 6 a 12, "Buenas tardes" de 12 a 19 y "Buenas noches" el resto |
 
 # 18. Conclusiones
 
@@ -605,7 +696,7 @@ Los aprendizajes principales fueron:
 - Los permisos de Android cambian entre debug y release, por lo que el APK final debe revisarse aparte.
 - La IA acelera el desarrollo, pero su código debe verificarse con pruebas reales; los errores 2 y 3 sólo aparecieron al probar la aplicación.
 
-Como trabajo futuro se podría agregar autenticación real con usuarios guardados de forma segura, filtros por clasificación y portadas de los libros (Open Library ofrece `cover_i`).
+Como trabajo futuro se podría agregar autenticación real con usuarios guardados de forma segura, recordar el tema elegido entre sesiones y mostrar portadas de los libros (Open Library ofrece `cover_i`).
 
 # 19. Referencias
 

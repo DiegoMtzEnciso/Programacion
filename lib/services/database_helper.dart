@@ -2,36 +2,82 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/libro.dart';
+import 'api_service.dart';
 
 class DatabaseHelper {
   DatabaseHelper._();
   static final DatabaseHelper instance = DatabaseHelper._();
 
-  Database? _db;
+  Future<Database>? _db;
 
-  Future<Database> get database async =>
-      _db ??= await openDatabase(
+  // Se guarda el Future para que consultas simultáneas abran la base una sola vez.
+  Future<Database> get database => _db ??= _abrir();
+
+  Future<Database> _abrir() async => openDatabase(
         join(await getDatabasesPath(), 'biblioteca.db'),
-        version: 1,
-        onCreate: (db, version) => db.execute('''
-          CREATE TABLE libros (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            titulo TEXT NOT NULL,
-            autor TEXT NOT NULL,
-            editorial TEXT NOT NULL,
-            clasificacion TEXT NOT NULL,
-            fechaEdicion TEXT NOT NULL
-          )
-        '''),
+        version: 2,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE libros (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              titulo TEXT NOT NULL,
+              autor TEXT NOT NULL,
+              editorial TEXT NOT NULL,
+              clasificacion TEXT NOT NULL,
+              fechaEdicion TEXT NOT NULL
+            )
+          ''');
+          await _precargar(db);
+        },
+        // v1 -> v2: las bases creadas antes de la precarga la reciben una vez.
+        onUpgrade: (db, _, _) => _precargar(db),
       );
+
+  /// Inserta los libros de assets/libros_ejemplo.json si la tabla está vacía.
+  /// Sólo corre al crear o actualizar la base, así que si el usuario borra
+  /// todos sus libros no vuelven a aparecer.
+  static Future<void> _precargar(Database db) async {
+    final total =
+        Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM libros'));
+    if ((total ?? 0) > 0) return;
+    final lote = db.batch();
+    for (final l in await ApiService.librosDeEjemplo()) {
+      lote.insert('libros', l.toMap());
+    }
+    await lote.commit(noResult: true);
+  }
 
   Future<int> insertLibro(Libro libro) async =>
       (await database).insert('libros', libro.toMap());
 
-  Future<List<Libro>> getLibros() async {
-    final rows = await (await database).query('libros', orderBy: 'titulo');
+  Future<List<Libro>> getLibros() => buscarLibros();
+
+  /// Búsqueda por título y filtro por clasificación (null = todas).
+  // shortcut: LIKE de SQLite ignora mayúsculas sólo en ASCII ("á" ≠ "Á"); normalizar si se necesita.
+  Future<List<Libro>> buscarLibros({String texto = '', String? clasificacion}) async {
+    final filtros = <String>[];
+    final args = <Object>[];
+    if (texto.trim().isNotEmpty) {
+      filtros.add('titulo LIKE ?');
+      args.add('%${texto.trim()}%');
+    }
+    if (clasificacion != null) {
+      filtros.add('clasificacion = ?');
+      args.add(clasificacion);
+    }
+    final rows = await (await database).query(
+      'libros',
+      where: filtros.isEmpty ? null : filtros.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'titulo COLLATE NOCASE',
+    );
     return rows.map(Libro.fromMap).toList();
   }
+
+  Future<int> contarLibros() async =>
+      Sqflite.firstIntValue(
+          await (await database).rawQuery('SELECT COUNT(*) FROM libros')) ??
+      0;
 
   Future<int> updateLibro(Libro libro) async => (await database)
       .update('libros', libro.toMap(), where: 'id = ?', whereArgs: [libro.id]);

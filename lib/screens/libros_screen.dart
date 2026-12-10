@@ -2,19 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../models/libro.dart';
 import '../services/database_helper.dart';
+import '../widgets/glass.dart';
 import 'libro_form_screen.dart';
 import 'login_screen.dart';
 
 const _todas = 'Todas';
 
-// Color suave (fondo, texto) del badge de cada clasificación.
+// Color base de cada clasificación; el badge lo aclara u oscurece según el tema.
 const _coloresClasificacion = {
-  'General': (Color(0xFFECEFF1), Color(0xFF37474F)),
-  'Infantil': (Color(0xFFFFF3E0), Color(0xFFB45309)),
-  'Juvenil': (Color(0xFFF3E5F5), Color(0xFF6A1B9A)),
-  'Académica': (Color(0xFFE8EAF6), Color(0xFF283593)),
-  'Novela': (Color(0xFFFCE4EC), Color(0xFFAD1457)),
-  'Ciencia': (Color(0xFFE0F2F1), Color(0xFF00695C)),
+  'General': Color(0xFF64748B),
+  'Infantil': Color(0xFFF59E0B),
+  'Juvenil': Color(0xFFA855F7),
+  'Académica': Color(0xFF6366F1),
+  'Novela': Color(0xFFEC4899),
+  'Ciencia': Color(0xFF06B6D4),
 };
 
 const _meses = [
@@ -28,6 +29,12 @@ String _fechaLegible(String iso) {
   return f == null ? iso : '${f.day} ${_meses[f.month - 1]} ${f.year}';
 }
 
+String _saludo() {
+  final h = DateTime.now().hour;
+  if (h >= 6 && h < 12) return 'Buenos días';
+  return h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches';
+}
+
 class LibrosScreen extends StatefulWidget {
   const LibrosScreen({super.key});
 
@@ -36,10 +43,13 @@ class LibrosScreen extends StatefulWidget {
 }
 
 class _LibrosScreenState extends State<LibrosScreen> {
+  final _db = DatabaseHelper.instance;
   final _buscador = TextEditingController();
   List<Libro> _libros = [];
+  int _total = 0;
   String _filtro = _todas;
   bool _cargando = true;
+  int _consulta = 0;
 
   @override
   void initState() {
@@ -54,11 +64,30 @@ class _LibrosScreenState extends State<LibrosScreen> {
   }
 
   Future<void> _cargar() async {
-    final libros = await DatabaseHelper.instance.getLibros();
+    final id = ++_consulta;
+    final (libros, total) = await (
+      _db.buscarLibros(
+          texto: _buscador.text,
+          clasificacion: _filtro == _todas ? null : _filtro),
+      _db.contarLibros(),
+    ).wait;
+    // Al escribir rápido sólo cuenta la última consulta.
+    if (!mounted || id != _consulta) return;
     setState(() {
       _libros = libros;
+      _total = total;
       _cargando = false;
     });
+  }
+
+  void _filtrar(String clasificacion) {
+    setState(() => _filtro = clasificacion);
+    _cargar();
+  }
+
+  void _limpiarFiltros() {
+    _buscador.clear();
+    _filtrar(_todas);
   }
 
   Future<void> _abrirFormulario([Libro? libro]) async {
@@ -83,6 +112,7 @@ class _LibrosScreenState extends State<LibrosScreen> {
           FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor: esquema.error,
+                  foregroundColor: esquema.onError,
                   minimumSize: const Size(0, 44)),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Eliminar')),
@@ -90,7 +120,7 @@ class _LibrosScreenState extends State<LibrosScreen> {
       ),
     );
     if (ok == true) {
-      await DatabaseHelper.instance.deleteLibro(libro.id!);
+      await _db.deleteLibro(libro.id!);
       _cargar();
     }
   }
@@ -98,35 +128,13 @@ class _LibrosScreenState extends State<LibrosScreen> {
   void _cerrarSesion() => Navigator.pushReplacement(
       context, MaterialPageRoute(builder: (_) => const LoginScreen()));
 
-  void _limpiarFiltros() => setState(() {
-        _buscador.clear();
-        _filtro = _todas;
-      });
-
   @override
   Widget build(BuildContext context) {
-    final busqueda = _buscador.text.toLowerCase();
-    final filtrados = _libros
-        .where((l) => l.titulo.toLowerCase().contains(busqueda))
-        .where((l) => _filtro == _todas || l.clasificacion == _filtro)
-        .toList();
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mis libros'),
         actions: [
-          if (!_cargando)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '${filtrados.length} ${filtrados.length == 1 ? 'libro' : 'libros'}',
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
+          const ThemeToggleButton(),
           IconButton(
             tooltip: 'Cerrar sesión',
             icon: const Icon(Icons.logout),
@@ -137,88 +145,234 @@ class _LibrosScreenState extends State<LibrosScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _abrirFormulario(),
         icon: const Icon(Icons.add),
-        label: const Text('Nuevo libro'),
+        label: const Text('Agregar libro'),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: TextField(
-              controller: _buscador,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Buscar por título',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _buscador.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Limpiar búsqueda',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(_buscador.clear),
-                      ),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: BorderSide.none),
-                enabledBorder: OutlineInputBorder(
+      body: GlassBackground(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: _encabezado(),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: TextField(
+                controller: _buscador,
+                onChanged: (_) => _cargar(),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Buscar por título',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _buscador.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Limpiar búsqueda',
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            _buscador.clear();
+                            _cargar();
+                          },
+                        ),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(30)),
+                  enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
                     borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.outlineVariant)),
-                focusedBorder: OutlineInputBorder(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .outlineVariant
+                            .withValues(alpha: 0.6)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
                     borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 2)),
+                        color: Theme.of(context).colorScheme.primary, width: 2),
+                  ),
+                ),
               ),
             ),
-          ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final c in [_todas, ...Libro.clasificaciones])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(c),
-                      selected: _filtro == c,
-                      onSelected: (_) => setState(() => _filtro = c),
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final c in [_todas, ...Libro.clasificaciones])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(c),
+                        selected: _filtro == c,
+                        onSelected: (_) => _filtrar(c),
+                      ),
                     ),
-                  ),
+                ],
+              ),
+            ),
+            Expanded(child: _contenido()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _encabezado() {
+    final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
+    final filtrando = _buscador.text.isNotEmpty || _filtro != _todas;
+    return GlassCard(
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient:
+                  LinearGradient(colors: [esquema.primary, esquema.secondary]),
+            ),
+            child: const Icon(Icons.auto_stories_rounded, color: Colors.white),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${_saludo()} 👋',
+                    style: tema.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700, color: esquema.onSurface)),
+                Text(
+                  _cargando
+                      ? 'Cargando tu biblioteca…'
+                      : filtrando
+                          ? 'Mostrando ${_libros.length} de $_total libros'
+                          : 'Tienes $_total ${_total == 1 ? 'libro' : 'libros'} en tu biblioteca',
+                  style: TextStyle(color: esquema.onSurfaceVariant),
+                ),
               ],
             ),
           ),
-          Expanded(
-            child: _cargando
-                ? const Center(child: CircularProgressIndicator())
-                : _libros.isEmpty
-                    ? _EstadoVacio(
-                        icono: Icons.library_books_outlined,
-                        titulo: 'No hay libros, agrega el primero',
-                        detalle: 'Tus libros aparecerán aquí.',
-                        accion: 'Agregar libro',
-                        alPresionar: () => _abrirFormulario(),
-                      )
-                    : filtrados.isEmpty
-                        ? _EstadoVacio(
-                            icono: Icons.search_off,
-                            titulo: 'Ningún libro coincide con la búsqueda',
-                            detalle: 'Prueba con otro título o clasificación.',
-                            accion: 'Limpiar filtros',
-                            alPresionar: _limpiarFiltros,
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                            itemCount: filtrados.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (_, i) => _TarjetaLibro(
-                              libro: filtrados[i],
-                              alEditar: () => _abrirFormulario(filtrados[i]),
-                              alEliminar: () => _eliminar(filtrados[i]),
-                            ),
-                          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: esquema.primary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text('${_libros.length}',
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: esquema.brightness == Brightness.dark
+                        ? esquema.onSurface
+                        : esquema.primary)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _contenido() {
+    if (_cargando) return const Center(child: CircularProgressIndicator());
+    if (_total == 0) {
+      return _EstadoVacio(
+        icono: Icons.library_books_outlined,
+        titulo: 'No hay libros, agrega el primero',
+        detalle: 'Tus libros aparecerán aquí.',
+        accion: 'Agregar libro',
+        alPresionar: () => _abrirFormulario(),
+      );
+    }
+    if (_libros.isEmpty) {
+      return _EstadoVacio(
+        icono: Icons.search_off,
+        titulo: 'Ningún libro coincide con la búsqueda',
+        detalle: 'Prueba con otro título o clasificación.',
+        accion: 'Limpiar filtros',
+        alPresionar: _limpiarFiltros,
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      itemCount: _libros.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, i) => _TarjetaLibro(
+        libro: _libros[i],
+        alEditar: () => _abrirFormulario(_libros[i]),
+        alEliminar: () => _eliminar(_libros[i]),
+      ),
+    );
+  }
+}
+
+class _TarjetaLibro extends StatelessWidget {
+  const _TarjetaLibro(
+      {required this.libro, required this.alEditar, required this.alEliminar});
+  final Libro libro;
+  final VoidCallback alEditar;
+  final VoidCallback alEliminar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final oscuro = tema.brightness == Brightness.dark;
+    final base = _coloresClasificacion[libro.clasificacion] ?? Colors.blueGrey;
+    // Texto del badge legible en ambos temas.
+    final textoBadge =
+        Color.lerp(base, oscuro ? Colors.white : Colors.black, 0.35)!;
+
+    return GlassCard(
+      onTap: alEditar,
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(libro.titulo,
+                    style: tema.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: tema.colorScheme.onSurface)),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: base.withValues(alpha: oscuro ? 0.22 : 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: base.withValues(alpha: 0.35)),
+                ),
+                child: Text(libro.clasificacion,
+                    style: TextStyle(
+                        color: textoBadge,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _Dato(icono: Icons.person_outline, texto: libro.autor),
+          _Dato(icono: Icons.apartment_outlined, texto: libro.editorial),
+          _Dato(
+              icono: Icons.event_outlined,
+              texto: _fechaLegible(libro.fechaEdicion)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton.icon(
+                onPressed: alEditar,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Editar'),
+              ),
+              TextButton.icon(
+                onPressed: alEliminar,
+                style: TextButton.styleFrom(
+                    foregroundColor: tema.colorScheme.error),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Eliminar'),
+              ),
+            ],
           ),
         ],
       ),
@@ -226,87 +380,10 @@ class _LibrosScreenState extends State<LibrosScreen> {
   }
 }
 
-class _TarjetaLibro extends StatelessWidget {
-  final Libro libro;
-  final VoidCallback alEditar;
-  final VoidCallback alEliminar;
-
-  const _TarjetaLibro(
-      {required this.libro, required this.alEditar, required this.alEliminar});
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final (fondo, texto) = _coloresClasificacion[libro.clasificacion] ??
-        (const Color(0xFFECEFF1), const Color(0xFF37474F));
-
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: alEditar,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(libro.titulo,
-                        style: tema.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: fondo, borderRadius: BorderRadius.circular(20)),
-                    child: Text(libro.clasificacion,
-                        style: TextStyle(
-                            color: texto,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _Dato(icono: Icons.person_outline, texto: libro.autor),
-              _Dato(icono: Icons.apartment_outlined, texto: libro.editorial),
-              _Dato(
-                  icono: Icons.event_outlined,
-                  texto: _fechaLegible(libro.fechaEdicion)),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton.icon(
-                    onPressed: alEditar,
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Editar'),
-                  ),
-                  TextButton.icon(
-                    onPressed: alEliminar,
-                    style: TextButton.styleFrom(
-                        foregroundColor: tema.colorScheme.error),
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Eliminar'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _Dato extends StatelessWidget {
+  const _Dato({required this.icono, required this.texto});
   final IconData icono;
   final String texto;
-  const _Dato({required this.icono, required this.texto});
 
   @override
   Widget build(BuildContext context) {
@@ -325,12 +402,6 @@ class _Dato extends StatelessWidget {
 }
 
 class _EstadoVacio extends StatelessWidget {
-  final IconData icono;
-  final String titulo;
-  final String detalle;
-  final String accion;
-  final VoidCallback alPresionar;
-
   const _EstadoVacio({
     required this.icono,
     required this.titulo,
@@ -338,6 +409,11 @@ class _EstadoVacio extends StatelessWidget {
     required this.accion,
     required this.alPresionar,
   });
+  final IconData icono;
+  final String titulo;
+  final String detalle;
+  final String accion;
+  final VoidCallback alPresionar;
 
   @override
   Widget build(BuildContext context) {
@@ -350,15 +426,15 @@ class _EstadoVacio extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 44,
-              backgroundColor: tema.colorScheme.secondaryContainer,
-              child: Icon(icono,
-                  size: 44, color: tema.colorScheme.onSecondaryContainer),
+              backgroundColor: tema.colorScheme.primary.withValues(alpha: 0.15),
+              child: Icon(icono, size: 44, color: tema.colorScheme.primary),
             ),
             const SizedBox(height: 16),
             Text(titulo,
                 textAlign: TextAlign.center,
-                style: tema.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600)),
+                style: tema.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: tema.colorScheme.onSurface)),
             const SizedBox(height: 4),
             Text(detalle,
                 textAlign: TextAlign.center,

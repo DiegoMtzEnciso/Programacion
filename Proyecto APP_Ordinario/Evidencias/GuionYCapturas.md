@@ -17,15 +17,17 @@ Tómalas desde el celular con el APK, o en Chrome con `flutter run -d chrome`.
 |---|---|---|---|
 | 1 | `01_login_error.png` | Errores en rojo debajo de cada campo y/o "Correo o contraseña incorrectos" | Escribe `malo@ucol` y `123`, presiona Entrar. Toma otra (`01b_login_credenciales.png`) con `otro@ucol.mx` / `Incorrecta1`. |
 | 2 | `02_login_correcto.png` | Formulario con `demo@ucol.mx` y contraseña oculta, justo antes de Entrar | Escribe el usuario de prueba, captura antes de presionar Entrar. |
-| 3 | `03_lista_vacia.png` | "No hay libros, agrega el primero" y botón Agregar | Entra con la base vacía (primera vez o tras borrar todo). |
-| 4 | `04_lista_con_libros.png` | Al menos 3 libros con título, autor · clasificación | Agrega 3 libros de distintas clasificaciones. |
-| 5 | `05_agregar_busqueda_api.png` | Formulario "Agregar libro" con autor y editorial llenos y el aviso "Datos completados desde la API" | Escribe "The Hobbit" y presiona "Buscar en Open Library". |
+| 3 | `03_lista_vacia.png` | "No hay libros, agrega el primero" y botón "Agregar libro" | La app trae 5 libros precargados: bórralos todos (tómala al final o antes de agregar los tuyos). |
+| 4 | `04_lista_con_libros.png` | Tarjetas con título, badge de clasificación, autor, editorial y fecha | Entra la primera vez: ya hay 5 libros precargados. |
+| 5 | `05_agregar_busqueda_api.png` | Formulario "Agregar libro" con autor y editorial llenos y el aviso "Autor y editorial obtenidos de Open Library" | Escribe "The Hobbit" y presiona "Autocompletar desde Open Library". |
 | 6 | `06_editar.png` | Pantalla "Editar libro" con los datos cargados | Toca un libro de la lista. |
 | 7 | `07_eliminar_confirmacion.png` | Diálogo "¿Eliminar este libro?" con Cancelar / Eliminar | Toca "Eliminar" en la tarjeta de un libro. |
 | 8 | `08_formulario_validaciones.png` | Formulario con "Este campo es obligatorio" en cada campo | Presiona Guardar con el formulario vacío. |
 | 9 | `09_selector_fecha.png` | Calendario con los días futuros deshabilitados | Toca el campo Fecha de edición. |
+| 10 | `10_modo_oscuro.png` | Lista "Mis libros" en modo oscuro | Toca el botón de luna en la barra superior. |
+| 11 | `11_respaldo_local.png` | Aviso "…datos del respaldo local (libros_ejemplo.json)" con la fecha llena | En modo avión, busca "El principito". |
 
-Las capturas 8 y 9 no estaban en la lista original, pero el Documento Técnico las usa en el apartado de validaciones.
+Las capturas 8 a 11 no estaban en la lista original, pero el Documento Técnico usa la 8 y la 9, y la 10 y la 11 muestran el tema oscuro y el respaldo.
 
 ## Guion del video (3 minutos)
 
@@ -45,8 +47,8 @@ Graba la pantalla del celular (o de Chrome) con audio. Habla en primera persona.
 
 | Tiempo | Acción en pantalla | Qué decir |
 |---|---|---|
-| 1:00 | Lista vacía | "Si no hay registros se muestra 'No hay libros, agrega el primero'. Arriba está el contador de libros y el botón para cerrar sesión." |
-| 1:05 | Nuevo libro → Guardar vacío | "Todos los campos son obligatorios." |
+| 1:00 | Lista con los 5 libros precargados | "La primera vez, la base se llena con 5 libros de ejemplo. Arriba están el saludo con el contador, el buscador y los chips por clasificación." |
+| 1:05 | Agregar libro → Guardar vacío | "Todos los campos son obligatorios." |
 | 1:15 | Llenar a mano un libro (título, autor, editorial, clasificación, fecha) y Guardar | "La clasificación sólo permite las seis opciones, y la fecha se elige con calendario; los días futuros están bloqueados. Al guardar regresa a la lista actualizada." |
 | 1:35 | Tocar el libro, cambiar la clasificación, Guardar | "Al tocar un libro se edita." |
 | 1:45 | Eliminar → Cancelar; Eliminar → Eliminar | "Eliminar pide confirmación. Si cancelo, se queda; si confirmo, se borra de SQLite." |
@@ -55,9 +57,10 @@ Graba la pantalla del celular (o de Chrome) con audio. Habla en primera persona.
 
 | Tiempo | Acción en pantalla | Qué decir |
 |---|---|---|
-| 2:00 | Nuevo libro → escribir "The Hobbit" → "Buscar en Open Library" | "Este botón hace un GET a openlibrary.org/search.json con el título, revisa que la respuesta sea 200 y toma el título, autor y editorial del primer resultado." |
+| 2:00 | Agregar libro → escribir "The Hobbit" → "Autocompletar desde Open Library" | "Este botón hace un GET a openlibrary.org/search.json con el título, revisa que la respuesta sea 200 y toma el título, autor y editorial del primer resultado." |
 | 2:20 | Elegir clasificación y fecha, Guardar | "Lo complemento y lo guardo." |
 | 2:30 | (Opcional) Modo avión → buscar "El principito" | "Sin internet usa el archivo local de respaldo con 5 libros." |
 | 2:40 | Escribir en el buscador y tocar un chip de clasificación | "El buscador filtra por título y los chips por clasificación." |
-| 2:45 | Cerrar la app por completo (quitarla de recientes) y abrirla de nuevo, entrar | "Cierro la app y la vuelvo a abrir: los libros siguen ahí porque se guardan en SQLite." |
+| 2:42 | Tocar el botón de luna/sol | "Con un clic cambio entre modo claro y oscuro; la transición es un vidrio esmerilado que se desvanece y no pierde lo que estaba haciendo." |
+| 2:48 | Cerrar la app por completo (quitarla de recientes) y abrirla de nuevo, entrar | "Cierro la app y la vuelvo a abrir: los libros siguen ahí porque se guardan en SQLite." |
 | 2:55 | Lista con los libros | "Eso es todo, gracias." |

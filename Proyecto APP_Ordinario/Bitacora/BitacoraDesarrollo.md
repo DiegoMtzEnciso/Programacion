@@ -22,6 +22,7 @@
 | 2026-12-10 | Generar APK release | Diego Martínez | `flutter build apk --release` | `Aplicacion/proyecto.apk` |
 | 2026-12-10 | Repositorio Git (3 commits), README, matriz de pruebas, bitácora y documento técnico | Diego Martínez con Claude Code | Git, Markdown | Entregables en `Proyecto APP_Ordinario/` |
 | 2026-12-10 | Rediseño de la interfaz: tema Material 3, login en tarjeta, tarjetas de libros, chips de filtro y formulario por secciones | Diego Martínez con Claude Code | Claude Code, navegador Chromium | `flutter analyze` sin problemas; pruebas visuales aprobadas (P-06) |
+| 2026-12-10 | Refactor: tema claro/oscuro con glass crossfade, precarga, búsqueda/filtro en SQL y fuente de los datos de la API | Diego Martínez con Claude Code | Claude Code, navegador Chromium, Flutter CLI | `flutter analyze` sin problemas, APK release compilado, flujo probado en ambos temas (P-07) |
 
 ## 2. Registro de prompts de IA
 
@@ -83,3 +84,23 @@ Los prompts P-02, P-03 y P-04 no fueron mensajes nuevos: son iteraciones dentro 
   - tarjeta con el badge "Novela" y la fecha "1 dic 2026";
   - filtro "Infantil" sin resultados, "Limpiar filtros" y el diálogo de eliminar.
 - **Qué se aprendió:** Separar la interfaz de los servicios permite cambiar el diseño por completo sin riesgo para los datos. Hay que revisar el diseño en un ancho de teléfono real, porque los textos largos en chips se cortan.
+
+### P-07. Refactor con cambio de tema y glass crossfade
+
+- **Problema planteado:** "Haz un refactor completo y limpio… cuente con cambio de tema con un clic mediante una animación glass crossfade fluida." También pidió:
+  - precargar `libros_ejemplo.json` si la base está vacía;
+  - búsqueda y filtro por clasificación en `database_helper.dart`;
+  - respaldo local cuando Open Library no tiene resultados;
+  - un aviso que indique de dónde vinieron los datos.
+- **Respuesta de la IA:**
+  - **Tema:** creó `lib/theme/app_theme.dart` (`temaApp`, un `ValueNotifier<ThemeMode>`, y los temas claro índigo/cian y oscuro `#09090B` morado/cian) y `lib/widgets/glass.dart`. Este último tiene `GlassCard` (con `BackdropFilter` de desenfoque 12), `GlassBackground`, `ThemeToggleButton` (un `AnimatedSwitcher` con fade, escala y giro) y `GlassThemeTransition`.
+  - **Animación:** propuso no envolver toda la app en un `AnimatedSwitcher`, porque eso reconstruiría el `Navigator` y se perderían la pantalla y lo escrito. En su lugar, `MaterialApp` interpola los colores en 420 ms y encima se anima un velo de vidrio con `FadeTransition` + `ScaleTransition`.
+  - **Datos:** `DatabaseHelper` pasó a la versión 2, con precarga en `onCreate`/`onUpgrade`, `buscarLibros` y `contarLibros`. `ApiService` devuelve `fuente` y, del respaldo, también `fechaEdicion`.
+- **Modificaciones realizadas:** El saludo decía "Buenos días" a las 2 a. m.; se corrigió para que diga "Buenas noches" de 19 a 6.
+  - **Lo que se conservó:** el remoto de Git (`Programacion`) y la dependencia `sqflite_common_ffi_web`, necesaria para Chrome.
+  - **Precarga:** sólo corre al crear la base, para que borrar todo no regrese los libros en cada inicio.
+- **Cómo se verificó:**
+  - `flutter analyze` sin problemas, `flutter test` aprobado y `flutter build apk --release` correcto (54.5 MB).
+  - En el navegador, a 412×860 px y con la base borrada: precarga de 5 libros; cambio de tema en el login y en la lista; búsqueda conservada al cambiar de tema; filtro "Infantil"; Open Library real con "El principito"; respaldo local con `fetch` bloqueado ("Breve historia del tiempo", con fecha 1988-04-01); validación de clasificación; guardar; eliminar con confirmación y cerrar sesión.
+  - No se capturó un cuadro intermedio de la animación, sólo los estados inicial y final.
+- **Qué se aprendió:** Un `AnimatedSwitcher` sobre el árbol completo parece la forma obvia de animar un cambio de tema, pero destruye el estado. Interpolar el tema y animar una capa encima da el mismo efecto visual sin perder nada. Además, la red se puede simular dentro del navegador para probar el respaldo sin desconectar el equipo.

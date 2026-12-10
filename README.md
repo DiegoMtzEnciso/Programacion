@@ -8,10 +8,12 @@ Alumno: Diego Emiliano Martínez Enciso (20215319).
 ## Funcionalidades
 
 - Inicio de sesión con validación de correo y contraseña (usuario de prueba local).
-- Lista de libros con título, autor y clasificación, y buscador por título.
+- Lista de libros en tarjetas (título, autor, editorial, fecha y clasificación), con buscador por título y filtro por clasificación hechos en SQL.
+- Al crear la base por primera vez se precargan los 5 libros de `assets/libros_ejemplo.json`.
 - Agregar, editar y eliminar libros (con diálogo de confirmación).
 - Formulario con todos los campos obligatorios, selector de fecha y bloqueo de fechas futuras.
-- Botón para autocompletar título, autor y editorial desde Open Library, con respaldo local (`assets/libros_ejemplo.json`) si no hay internet.
+- Botón para autocompletar título, autor y editorial desde Open Library. Si no hay internet o no hay resultados, usa el respaldo local (`assets/libros_ejemplo.json`) e indica de dónde vinieron los datos.
+- Tema claro u oscuro con un clic (botón de luna/sol), con una transición de vidrio esmerilado (*glass crossfade*).
 - Los datos persisten al cerrar y volver a abrir la app.
 
 ## Requisitos
@@ -63,14 +65,16 @@ Es un usuario de demostración fijo en el código; la app no usa ni guarda contr
 
 ```
 lib/
-  main.dart                      Arranque, tema Material 3 (azul marino + teal) y BD web
+  main.dart                      Arranque, temas claro/oscuro, glass crossfade y BD web
+  theme/app_theme.dart           temaApp (ValueNotifier<ThemeMode>) y temas
+  widgets/glass.dart             GlassCard, GlassBackground, ThemeToggleButton, GlassThemeTransition
   models/libro.dart              Modelo Libro: toMap, fromMap, fromJson
-  services/database_helper.dart  SQLite: insertLibro, getLibros, updateLibro, deleteLibro
+  services/database_helper.dart  SQLite: precarga, insertLibro, getLibros, buscarLibros, updateLibro, deleteLibro
   services/api_service.dart      Open Library: buscarLibroPorTitulo (+ respaldo local)
   screens/login_screen.dart      Inicio de sesión
   screens/libros_screen.dart     Lista, buscador y eliminación
   screens/libro_form_screen.dart Formulario para agregar y editar
-assets/libros_ejemplo.json       5 libros de respaldo sin internet
+assets/libros_ejemplo.json       5 libros de precarga y respaldo sin internet
 web/sqlite3.wasm, sqflite_sw.js  Motor SQLite para la versión web
 test/widget_test.dart            Prueba del modelo
 Proyecto APP_Ordinario/          Entregables: documentación, bitácora, pruebas y evidencias

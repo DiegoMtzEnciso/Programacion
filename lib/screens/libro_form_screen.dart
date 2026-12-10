@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/libro.dart';
 import '../services/api_service.dart';
 import '../services/database_helper.dart';
+import '../widgets/glass.dart';
 
 class LibroFormScreen extends StatefulWidget {
   final Libro? libro;
@@ -23,7 +24,7 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
 
   static String _hoy() => DateTime.now().toIso8601String().substring(0, 10);
 
-  Future<void> _buscarApi() async {
+  Future<void> _autocompletar() async {
     final t = _titulo.text.trim();
     if (t.isEmpty) {
       _aviso('Escribe un título para buscar', error: true);
@@ -35,13 +36,19 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
     if (!mounted) return;
     setState(() => _buscando = false);
     if (r == null) {
-      _aviso('No se encontró el libro', error: true);
+      _aviso('No se encontró el libro en Open Library ni en el respaldo local',
+          error: true);
       return;
     }
-    _titulo.text = r['titulo']!;
-    _autor.text = r['autor']!;
-    _editorial.text = r['editorial']!;
-    _aviso('Datos completados desde la API: revisa autor y editorial');
+    setState(() {
+      _titulo.text = r['titulo']!;
+      _autor.text = r['autor']!;
+      _editorial.text = r['editorial']!;
+      if (r['fechaEdicion'] != null) _fecha.text = r['fechaEdicion']!;
+    });
+    _aviso(r['fuente'] == ApiService.fuenteOpenLibrary
+        ? 'Autor y editorial obtenidos de Open Library'
+        : 'Sin conexión o sin resultados en Open Library: datos del respaldo local (libros_ejemplo.json)');
   }
 
   void _aviso(String msg, {bool error = false}) {
@@ -52,9 +59,13 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
         backgroundColor: error ? esquema.error : esquema.secondary,
         content: Row(children: [
           Icon(error ? Icons.error_outline : Icons.check_circle_outline,
-              color: Colors.white),
+              color: error ? esquema.onError : esquema.onSecondary),
           const SizedBox(width: 12),
-          Expanded(child: Text(msg)),
+          Expanded(
+            child: Text(msg,
+                style: TextStyle(
+                    color: error ? esquema.onError : esquema.onSecondary)),
+          ),
         ]),
       ));
   }
@@ -112,7 +123,9 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-          title: Text(widget.libro == null ? 'Agregar libro' : 'Editar libro')),
+        title: Text(widget.libro == null ? 'Agregar libro' : 'Editar libro'),
+        actions: const [ThemeToggleButton()],
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -123,38 +136,31 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
           ),
         ),
       ),
-      body: Form(
-        key: _formKey,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // Bloque destacado: título + búsqueda en Open Library.
-                Card(
-                  color: esquema.secondaryContainer.withValues(alpha: 0.45),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(
-                        color: esquema.secondary.withValues(alpha: 0.4)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+      body: GlassBackground(
+        child: Form(
+          key: _formKey,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  GlassCard(
+                    tinte: esquema.secondary.withValues(alpha: 0.10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _Encabezado(
+                        const _Encabezado(
                           icono: Icons.travel_explore,
-                          titulo: 'Buscar en Open Library',
+                          titulo: 'Título',
                           detalle:
-                              'Escribe el título y completa autor y editorial automáticamente.',
+                              'Escribe el título y autocompleta autor y editorial.',
                         ),
                         espacio,
                         TextFormField(
                           controller: _titulo,
                           textInputAction: TextInputAction.search,
-                          onFieldSubmitted: (_) => _buscarApi(),
+                          onFieldSubmitted: (_) => _autocompletar(),
                           decoration: const InputDecoration(
                             labelText: 'Título',
                             prefixIcon: Icon(Icons.menu_book_outlined),
@@ -163,95 +169,104 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
                         ),
                         const SizedBox(height: 12),
                         FilledButton.tonalIcon(
-                          onPressed: _buscando ? null : _buscarApi,
+                          onPressed: _buscando ? null : _autocompletar,
                           icon: _buscando
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
                                   child:
                                       CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.cloud_download_outlined),
+                              : const Icon(Icons.auto_fix_high_rounded),
                           label: Text(_buscando
                               ? 'Buscando…'
-                              : 'Buscar en Open Library'),
+                              : 'Autocompletar desde Open Library'),
                         ),
                       ],
                     ),
                   ),
-                ),
-                espacio,
-                _Seccion(
-                  icono: Icons.badge_outlined,
-                  titulo: 'Datos del libro',
-                  children: [
-                    TextFormField(
-                      controller: _autor,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Autor',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                      validator: _obligatorio,
-                    ),
-                    espacio,
-                    TextFormField(
-                      controller: _editorial,
-                      decoration: const InputDecoration(
-                        labelText: 'Editorial',
-                        prefixIcon: Icon(Icons.apartment_outlined),
-                      ),
-                      validator: _obligatorio,
-                    ),
-                  ],
-                ),
-                espacio,
-                _Seccion(
-                  icono: Icons.tune,
-                  titulo: 'Clasificación y fecha',
-                  children: [
-                    DropdownButtonFormField<String>(
-                      initialValue: _clasificacion,
-                      decoration: const InputDecoration(
-                        labelText: 'Clasificación',
-                        prefixIcon: Icon(Icons.category_outlined),
-                      ),
-                      items: Libro.clasificaciones
-                          .map((c) =>
-                              DropdownMenuItem(value: c, child: Text(c)))
-                          .toList(),
-                      onChanged: (v) => setState(() => _clasificacion = v),
-                      validator: (v) =>
-                          v == null ? 'Selecciona una clasificación' : null,
-                    ),
-                    espacio,
-                    TextFormField(
-                      controller: _fecha,
-                      readOnly: true,
-                      onTap: _elegirFecha,
-                      decoration: InputDecoration(
-                        labelText: 'Fecha de edición',
-                        hintText: 'yyyy-MM-dd',
-                        helperText: 'No puede ser una fecha futura',
-                        prefixIcon: const Icon(Icons.event_outlined),
-                        suffixIcon: IconButton(
-                          tooltip: 'Elegir fecha',
-                          icon: const Icon(Icons.calendar_month),
-                          onPressed: _elegirFecha,
+                  espacio,
+                  GlassCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _Encabezado(
+                            icono: Icons.badge_outlined,
+                            titulo: 'Datos del libro'),
+                        espacio,
+                        TextFormField(
+                          controller: _autor,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Autor',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          validator: _obligatorio,
                         ),
-                      ),
-                      validator: (v) {
-                        if (v == null || v.isEmpty) {
-                          return 'Selecciona la fecha de edición';
-                        }
-                        if (v.compareTo(_hoy()) > 0) {
-                          return 'La fecha no puede ser futura';
-                        }
-                        return null;
-                      },
+                        espacio,
+                        TextFormField(
+                          controller: _editorial,
+                          decoration: const InputDecoration(
+                            labelText: 'Editorial',
+                            prefixIcon: Icon(Icons.apartment_outlined),
+                          ),
+                          validator: _obligatorio,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  espacio,
+                  GlassCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _Encabezado(
+                            icono: Icons.tune, titulo: 'Clasificación y fecha'),
+                        espacio,
+                        DropdownButtonFormField<String>(
+                          initialValue: _clasificacion,
+                          decoration: const InputDecoration(
+                            labelText: 'Clasificación',
+                            prefixIcon: Icon(Icons.category_outlined),
+                          ),
+                          items: Libro.clasificaciones
+                              .map((c) =>
+                                  DropdownMenuItem(value: c, child: Text(c)))
+                              .toList(),
+                          onChanged: (v) => setState(() => _clasificacion = v),
+                          validator: (v) =>
+                              v == null ? 'Selecciona una clasificación' : null,
+                        ),
+                        espacio,
+                        TextFormField(
+                          controller: _fecha,
+                          readOnly: true,
+                          onTap: _elegirFecha,
+                          decoration: InputDecoration(
+                            labelText: 'Fecha de edición',
+                            hintText: 'yyyy-MM-dd',
+                            helperText: 'No puede ser una fecha futura',
+                            prefixIcon: const Icon(Icons.event_outlined),
+                            suffixIcon: IconButton(
+                              tooltip: 'Elegir fecha',
+                              icon: const Icon(Icons.calendar_month),
+                              onPressed: _elegirFecha,
+                            ),
+                          ),
+                          validator: (v) {
+                            if (v == null || v.isEmpty) {
+                              return 'Selecciona la fecha de edición';
+                            }
+                            if (v.compareTo(_hoy()) > 0) {
+                              return 'La fecha no puede ser futura';
+                            }
+                            return null;
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -261,10 +276,10 @@ class _LibroFormScreenState extends State<LibroFormScreen> {
 }
 
 class _Encabezado extends StatelessWidget {
+  const _Encabezado({required this.icono, required this.titulo, this.detalle});
   final IconData icono;
   final String titulo;
   final String? detalle;
-  const _Encabezado({required this.icono, required this.titulo, this.detalle});
 
   @override
   Widget build(BuildContext context) {
@@ -279,8 +294,9 @@ class _Encabezado extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(titulo,
-                  style: tema.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)),
+                  style: tema.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: tema.colorScheme.onSurface)),
               if (detalle != null)
                 Text(detalle!,
                     style: TextStyle(
@@ -290,31 +306,6 @@ class _Encabezado extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Seccion extends StatelessWidget {
-  final IconData icono;
-  final String titulo;
-  final List<Widget> children;
-  const _Seccion(
-      {required this.icono, required this.titulo, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Encabezado(icono: icono, titulo: titulo),
-            const SizedBox(height: 16),
-            ...children,
-          ],
-        ),
-      ),
     );
   }
 }
