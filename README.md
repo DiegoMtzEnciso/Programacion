@@ -63,7 +63,7 @@ Es un usuario de demostración fijo en el código; la app no usa ni guarda contr
 
 ```
 lib/
-  main.dart                      Arranque, tema (AppBar azul oscuro) y fábrica de BD para web
+  main.dart                      Arranque, tema Material 3 (azul marino + teal) y BD web
   models/libro.dart              Modelo Libro: toMap, fromMap, fromJson
   services/database_helper.dart  SQLite: insertLibro, getLibros, updateLibro, deleteLibro
   services/api_service.dart      Open Library: buscarLibroPorTitulo (+ respaldo local)

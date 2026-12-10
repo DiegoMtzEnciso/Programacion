@@ -116,7 +116,7 @@ Desarrollar una aplicación en Flutter que permita administrar un catálogo de l
 | RNF-01 | Desarrollado en Flutter/Dart; sin Firebase. |
 | RNF-02 | Persistencia local en SQLite; los datos sobreviven al cierre de la app. |
 | RNF-03 | Consumo de API con el paquete `http` y JSON. |
-| RNF-04 | Interfaz limpia: AppBar azul oscuro, botones grandes (52 px de alto), mensajes de error claros en español. |
+| RNF-04 | Interfaz limpia (Material 3): AppBar azul marino, botones grandes (52 px de alto), mensajes de error claros en español. |
 | RNF-05 | Funciona en Android (APK) y en Chrome. |
 | RNF-06 | La consulta a la API tiene un tiempo límite de 10 segundos. |
 
@@ -127,11 +127,11 @@ Desarrollar una aplicación en Flutter que permita administrar un catálogo de l
 ```mermaid
 flowchart LR
     A[LoginScreen] -- credenciales correctas<br>pushReplacement --> B[LibrosScreen]
-    B -- botón Agregar --> C[LibroFormScreen<br>Agregar libro]
+    B -- Nuevo libro --> C[LibroFormScreen<br>Agregar libro]
     B -- tocar libro --> D[LibroFormScreen<br>Editar libro]
     C -- Guardar: pop true --> B
     D -- Guardar: pop true --> B
-    B -- bote rojo --> E{¿Eliminar este libro?}
+    B -- Eliminar --> E{¿Eliminar este libro?}
     E -- Eliminar --> B
     E -- Cancelar --> B
 ```
@@ -140,11 +140,25 @@ Se usa `Navigator.pushReplacement` al entrar para que el botón "atrás" no regr
 
 ## 8.2 Diseño visual
 
-- Color principal azul oscuro `#0D47A1` en el AppBar (texto blanco) y como semilla del esquema de color de Material 3.
-- Botones principales (`FilledButton`, `OutlinedButton`) de 52 px de alto y texto de 18 px.
-- Campos con borde (`OutlineInputBorder`) y etiqueta flotante.
-- Errores en rojo debajo de cada campo; avisos de la API en un `SnackBar` en la parte inferior.
-- Botón de eliminar en rojo y diálogo de confirmación con el botón "Eliminar" en rojo.
+El tema se define en `main.dart` con `ThemeData(useMaterial3: true)`:
+
+| Elemento | Valor |
+|---|---|
+| Color principal (AppBar, botones, foco) | Azul marino `#1E2A5A` (semilla de `ColorScheme.fromSeed`) |
+| Color de acento (botón "Nuevo libro", avisos de éxito) | Teal `#0F8B7D` |
+| Fondo de pantallas | Neutro suave `#F5F7FB` |
+| Tarjetas (`CardThemeData`) | Blancas, sin sombra, borde sutil `outlineVariant`, esquinas de 16 px |
+| Campos (`InputDecorationTheme`) | Fondo blanco, esquinas de 14 px, icono al inicio, borde de 2 px al enfocar |
+| Botones principales | 52 px de alto, esquinas de 14 px, texto de 16 px en negritas |
+| `SnackBar` | Flotante, verde azulado si es éxito y rojo si es error, con icono |
+
+Criterios de UX aplicados:
+
+- **Jerarquía:** el título del libro va en negritas; autor, editorial y fecha van en gris con iconos pequeños; la clasificación es un badge de color propio (por ejemplo, Novela en rosa y Ciencia en verde azulado).
+- **Retroalimentación:** errores en rojo debajo de cada campo y validación al escribir en el login; indicador de carga mientras responde la API; avisos en `SnackBar`.
+- **Prevención de errores:** la fecha es de sólo lectura y se elige con calendario; los días futuros están bloqueados; eliminar pide confirmación.
+- **Acciones visibles:** botones "Editar" y "Eliminar" en cada tarjeta, "Nuevo libro" siempre visible y "Guardar" fijo al pie del formulario.
+- **Estados vacíos:** distinguen "no hay libros" de "ningún resultado", y cada uno ofrece una acción (agregar o limpiar filtros).
 
 # 9. Interfaces
 
@@ -158,22 +172,32 @@ Validaciones del correo y de la contraseña debajo de cada campo, y mensaje "Cor
 ### 9.2 Inicio de sesión correcto
 ![Login correcto](../Evidencias/Capturas/02_login_correcto.png)
 
-Pantalla con ícono de biblioteca, campo de correo, campo de contraseña oculta y botón "Entrar".
+Encabezado "Biblioteca UdeC" con el logotipo y una tarjeta con dos campos: correo (icono de sobre) y contraseña (icono de candado y botón para mostrarla u ocultarla). Abajo están el botón "Entrar", el chip "Autocompletar demo" y las credenciales de prueba visibles.
 
 ### 9.3 Lista vacía
 ![Lista vacía](../Evidencias/Capturas/03_lista_vacia.png)
 
-Buscador por título, mensaje "No hay libros, agrega el primero" y botón flotante "Agregar".
+En la barra superior están el título "Mis libros", el contador de libros visibles y el botón para cerrar sesión. Debajo van el buscador redondeado (con botón para limpiar) y los chips de clasificación (Todas, General, Infantil, Juvenil, Académica, Novela, Ciencia). Al centro, el estado vacío "No hay libros, agrega el primero" con el botón "Agregar libro", y en la esquina el botón flotante "Nuevo libro".
 
 ### 9.4 Lista con libros
 ![Lista con libros](../Evidencias/Capturas/04_lista_con_libros.png)
 
-Cada renglón muestra el título, "autor · clasificación" y el botón de eliminar. Ordenada por título.
+Cada libro es una tarjeta con:
+- el título destacado y el badge de clasificación;
+- autor, editorial y fecha de edición legible (por ejemplo, "1 dic 2026");
+- los botones "Editar" y "Eliminar".
+
+Tocar la tarjeta también abre la edición. La lista va ordenada por título y se filtra a la vez por búsqueda y por chip. Si no hay coincidencias aparece "Ningún libro coincide con la búsqueda" con el botón "Limpiar filtros".
 
 ### 9.5 Agregar libro con búsqueda en la API
 ![Agregar con API](../Evidencias/Capturas/05_agregar_busqueda_api.png)
 
-El botón "Buscar datos por título (API)" llena título, autor y editorial y muestra "Datos completados desde la API".
+El formulario está dividido en tres tarjetas:
+- **"Buscar en Open Library"** (destacada en verde azulado): el título y el botón de búsqueda, que muestra un indicador de carga mientras responde la API.
+- **"Datos del libro":** autor y editorial.
+- **"Clasificación y fecha":** la lista desplegable con las 6 clasificaciones y el campo de fecha, de sólo lectura y con botón de calendario.
+
+El botón "Guardar" queda fijo al pie. Al encontrar el libro, la app llena título, autor y editorial y muestra "Datos completados desde la API: revisa autor y editorial".
 
 ### 9.6 Validaciones del formulario
 ![Validaciones](../Evidencias/Capturas/08_formulario_validaciones.png)
@@ -256,7 +280,7 @@ void main() {
 }
 ```
 
-`BibliotecaApp` define un `MaterialApp` con `home: LoginScreen()`, el AppBar azul oscuro (`Color(0xFF0D47A1)`) y botones de 52 px de alto.
+`BibliotecaApp` define un `MaterialApp` con `home: LoginScreen()` y el tema Material 3 descrito en el apartado 8.2: azul marino `Color(0xFF1E2A5A)`, acento teal `Color(0xFF0F8B7D)` y botones de 52 px de alto.
 
 # 11. Modelo de datos
 
@@ -506,7 +530,7 @@ Las pruebas se ejecutaron el 2026-12-10 en la versión web (navegador Chromium) 
 |---|---|---|
 | Análisis estático | `flutter analyze` | No issues found |
 | Prueba unitaria del modelo | `flutter test` | All tests passed (1/1) |
-| Pruebas funcionales | Navegador, manual | 16 de 18 casos aprobados, 2 pendientes en Android |
+| Pruebas funcionales | Navegador, manual | 18 de 20 casos aprobados, 2 pendientes en Android |
 
 Resumen de la matriz:
 
@@ -530,6 +554,8 @@ Resumen de la matriz:
 | CP-16 | Persistencia al reiniciar (web) | Sí |
 | CP-17 | Persistencia al reiniciar (Android) | Pendiente |
 | CP-18 | Modelo `toMap`/`fromMap` | Sí |
+| CP-19 | Filtro por clasificación | Sí |
+| CP-20 | Autocompletar demo | Sí |
 
 Prueba automatizada (`test/widget_test.dart`):
 
@@ -553,6 +579,7 @@ Se utilizó **Claude Code** (Anthropic) como asistente de programación. La IA g
 | P-03 | La API no devolvía la editorial | Parámetro `fields=title,author_name,publisher` |
 | P-04 | La prueba de plantilla rompía `flutter analyze` | Prueba del modelo |
 | P-05 | Entregables finales | APK, Git, documentación; se agregó el permiso INTERNET |
+| P-06 | Rediseño de la interfaz (UI/UX) | Tema Material 3, tarjetas, chips de filtro y formulario por secciones, sin cambiar la lógica |
 
 El detalle de cada prompt (problema planteado, respuesta, modificaciones, verificación y aprendizaje) está en `Bitacora/BitacoraDesarrollo.md`. Todo el código generado se revisó y se probó antes de aceptarse; cuando una prueba falló, se reportó y se corrigió en lugar de darla por buena.
 

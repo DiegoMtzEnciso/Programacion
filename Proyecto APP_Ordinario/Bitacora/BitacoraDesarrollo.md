@@ -21,6 +21,7 @@
 | 2026-12-10 | Agregar permiso de INTERNET para el APK release | Diego Martínez con Claude Code | `AndroidManifest.xml` | La API funciona fuera del modo debug (P-05) |
 | 2026-12-10 | Generar APK release | Diego Martínez | `flutter build apk --release` | `Aplicacion/proyecto.apk` |
 | 2026-12-10 | Repositorio Git (3 commits), README, matriz de pruebas, bitácora y documento técnico | Diego Martínez con Claude Code | Git, Markdown | Entregables en `Proyecto APP_Ordinario/` |
+| 2026-12-10 | Rediseño de la interfaz: tema Material 3, login en tarjeta, tarjetas de libros, chips de filtro y formulario por secciones | Diego Martínez con Claude Code | Claude Code, navegador Chromium | `flutter analyze` sin problemas; pruebas visuales aprobadas (P-06) |
 
 ## 2. Registro de prompts de IA
 
@@ -65,3 +66,20 @@ Los prompts P-02, P-03 y P-04 no fueron mensajes nuevos: son iteraciones dentro 
 - **Modificaciones realizadas:** Se agregó `<uses-permission android:name="android.permission.INTERNET"/>`. Se agregaron `*.apk` y `*.mp4` al `.gitignore` para no subir binarios. Se creó la carpeta `Proyecto APP_Ordinario/`.
 - **Cómo se verificó:** `flutter build apk --release` terminó correctamente y el APK se copió a `Aplicacion/proyecto.apk`. `git log` muestra los 3 commits.
 - **Qué se aprendió:** Lo que funciona en debug no siempre funciona en release (permisos). La documentación debe distinguir entre lo probado y lo pendiente.
+
+### P-06. Rediseño de la interfaz (UI/UX)
+
+- **Problema planteado:** "Rediseña la interfaz (UI/UX) de la aplicación… para que se vea moderna, limpia, profesional y mucho más intuitiva, conservando intactas toda la lógica de negocio, la base de datos SQLite, el modelo Libro, las clasificaciones, el usuario de prueba y el consumo de Open Library."
+- **Respuesta de la IA:** Reescribió sólo la capa visual, sin tocar `models/` ni `services/`:
+  - **Tema:** `ThemeData` Material 3 con azul marino `#1E2A5A`, acento teal `#0F8B7D`, tarjetas con borde sutil y campos redondeados.
+  - **Login:** en tarjeta, con iconos, botón para mostrar u ocultar la contraseña, validación al escribir y chip "Autocompletar demo".
+  - **Lista:** contador y botón de cerrar sesión, buscador redondeado con botón para limpiar, chips por clasificación, tarjetas con badge de color, fecha legible y botones Editar/Eliminar, y dos estados vacíos distintos.
+  - **Formulario:** tres secciones, con un bloque destacado "Buscar en Open Library" que muestra un indicador de carga.
+- **Modificaciones realizadas:** En la primera revisión visual, la etiqueta del chip ("Autocompletar demo: demo@ucol.mx / Demo1234") se cortaba en pantallas de 412 px. Se dejó el chip sólo con "Autocompletar demo" y las credenciales en una línea de texto visible debajo. Se conservaron los textos que pedía el planteamiento original: "No hay libros, agrega el primero", "¿Eliminar este libro?" y "Correo o contraseña incorrectos".
+- **Cómo se verificó:** `flutter analyze` sin problemas y `flutter test` aprobado. Revisión visual en el navegador con una ventana de 412×860 px:
+  - login con error y con el chip de demo;
+  - lista vacía;
+  - agregar "The Hobbit" con la API (se llenaron autor y editorial);
+  - tarjeta con el badge "Novela" y la fecha "1 dic 2026";
+  - filtro "Infantil" sin resultados, "Limpiar filtros" y el diálogo de eliminar.
+- **Qué se aprendió:** Separar la interfaz de los servicios permite cambiar el diseño por completo sin riesgo para los datos. Hay que revisar el diseño en un ancho de teléfono real, porque los textos largos en chips se cortan.

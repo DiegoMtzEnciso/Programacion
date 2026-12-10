@@ -19,9 +19,9 @@ Tómalas desde el celular con el APK, o en Chrome con `flutter run -d chrome`.
 | 2 | `02_login_correcto.png` | Formulario con `demo@ucol.mx` y contraseña oculta, justo antes de Entrar | Escribe el usuario de prueba, captura antes de presionar Entrar. |
 | 3 | `03_lista_vacia.png` | "No hay libros, agrega el primero" y botón Agregar | Entra con la base vacía (primera vez o tras borrar todo). |
 | 4 | `04_lista_con_libros.png` | Al menos 3 libros con título, autor · clasificación | Agrega 3 libros de distintas clasificaciones. |
-| 5 | `05_agregar_busqueda_api.png` | Formulario "Agregar libro" con autor y editorial llenos y el aviso "Datos completados desde la API" | Escribe "The Hobbit" y presiona "Buscar datos por título (API)". |
+| 5 | `05_agregar_busqueda_api.png` | Formulario "Agregar libro" con autor y editorial llenos y el aviso "Datos completados desde la API" | Escribe "The Hobbit" y presiona "Buscar en Open Library". |
 | 6 | `06_editar.png` | Pantalla "Editar libro" con los datos cargados | Toca un libro de la lista. |
-| 7 | `07_eliminar_confirmacion.png` | Diálogo "¿Eliminar este libro?" con Cancelar / Eliminar | Toca el bote rojo de un libro. |
+| 7 | `07_eliminar_confirmacion.png` | Diálogo "¿Eliminar este libro?" con Cancelar / Eliminar | Toca "Eliminar" en la tarjeta de un libro. |
 | 8 | `08_formulario_validaciones.png` | Formulario con "Este campo es obligatorio" en cada campo | Presiona Guardar con el formulario vacío. |
 | 9 | `09_selector_fecha.png` | Calendario con los días futuros deshabilitados | Toca el campo Fecha de edición. |
 
@@ -45,19 +45,19 @@ Graba la pantalla del celular (o de Chrome) con audio. Habla en primera persona.
 
 | Tiempo | Acción en pantalla | Qué decir |
 |---|---|---|
-| 1:00 | Lista vacía | "Si no hay registros se muestra 'No hay libros, agrega el primero'." |
-| 1:05 | Agregar → Guardar vacío | "Todos los campos son obligatorios." |
+| 1:00 | Lista vacía | "Si no hay registros se muestra 'No hay libros, agrega el primero'. Arriba está el contador de libros y el botón para cerrar sesión." |
+| 1:05 | Nuevo libro → Guardar vacío | "Todos los campos son obligatorios." |
 | 1:15 | Llenar a mano un libro (título, autor, editorial, clasificación, fecha) y Guardar | "La clasificación sólo permite las seis opciones, y la fecha se elige con calendario; los días futuros están bloqueados. Al guardar regresa a la lista actualizada." |
 | 1:35 | Tocar el libro, cambiar la clasificación, Guardar | "Al tocar un libro se edita." |
-| 1:45 | Bote rojo → Cancelar; bote rojo → Eliminar | "Eliminar pide confirmación. Si cancelo, se queda; si confirmo, se borra de SQLite." |
+| 1:45 | Eliminar → Cancelar; Eliminar → Eliminar | "Eliminar pide confirmación. Si cancelo, se queda; si confirmo, se borra de SQLite." |
 
 ### Minuto 3 (2:00 – 3:00): API y persistencia
 
 | Tiempo | Acción en pantalla | Qué decir |
 |---|---|---|
-| 2:00 | Agregar → escribir "The Hobbit" → "Buscar datos por título (API)" | "Este botón hace un GET a openlibrary.org/search.json con el título, revisa que la respuesta sea 200 y toma el título, autor y editorial del primer resultado." |
+| 2:00 | Nuevo libro → escribir "The Hobbit" → "Buscar en Open Library" | "Este botón hace un GET a openlibrary.org/search.json con el título, revisa que la respuesta sea 200 y toma el título, autor y editorial del primer resultado." |
 | 2:20 | Elegir clasificación y fecha, Guardar | "Lo complemento y lo guardo." |
 | 2:30 | (Opcional) Modo avión → buscar "El principito" | "Sin internet usa el archivo local de respaldo con 5 libros." |
-| 2:40 | Escribir en el buscador de la lista | "El buscador filtra por título." |
+| 2:40 | Escribir en el buscador y tocar un chip de clasificación | "El buscador filtra por título y los chips por clasificación." |
 | 2:45 | Cerrar la app por completo (quitarla de recientes) y abrirla de nuevo, entrar | "Cierro la app y la vuelvo a abrir: los libros siguen ahí porque se guardan en SQLite." |
 | 2:55 | Lista con los libros | "Eso es todo, gracias." |

@@ -10,20 +10,32 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  // Usuario de prueba (no es una credencial real).
+  static const _correoDemo = 'demo@ucol.mx';
+  static const _passwordDemo = 'Demo1234';
+
   final _formKey = GlobalKey<FormState>();
   final _correo = TextEditingController();
   final _password = TextEditingController();
+  bool _ocultar = true;
   String? _error;
 
   void _entrar() {
     setState(() => _error = null);
     if (!_formKey.currentState!.validate()) return;
-    if (_correo.text.trim() == 'demo@ucol.mx' && _password.text == 'Demo1234') {
+    if (_correo.text.trim() == _correoDemo && _password.text == _passwordDemo) {
       Navigator.pushReplacement(
           context, MaterialPageRoute(builder: (_) => const LibrosScreen()));
     } else {
       setState(() => _error = 'Correo o contraseña incorrectos');
     }
+  }
+
+  void _autocompletarDemo() {
+    _correo.text = _correoDemo;
+    _password.text = _passwordDemo;
+    setState(() => _error = null);
+    _formKey.currentState!.validate();
   }
 
   @override
@@ -35,54 +47,142 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final esquema = tema.colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Biblioteca - Iniciar sesión')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Form(
-              key: _formKey,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.local_library, size: 80, color: Color(0xFF0D47A1)),
-                  const SizedBox(height: 24),
-                  TextFormField(
-                    controller: _correo,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                        labelText: 'Correo', border: OutlineInputBorder()),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'El correo es obligatorio';
-                      if (!RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$').hasMatch(v.trim())) {
-                        return 'Formato de correo no válido';
-                      }
-                      return null;
-                    },
+                  Center(
+                    child: CircleAvatar(
+                      radius: 40,
+                      backgroundColor: esquema.primary,
+                      child: const Icon(Icons.local_library_rounded,
+                          size: 42, color: Colors.white),
+                    ),
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _password,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                        labelText: 'Contraseña', border: OutlineInputBorder()),
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return 'La contraseña es obligatoria';
-                      if (v.length < 6) return 'Mínimo 6 caracteres';
-                      return null;
-                    },
-                    onFieldSubmitted: (_) => _entrar(),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!,
-                        style: const TextStyle(color: Colors.red, fontSize: 16),
-                        textAlign: TextAlign.center),
-                  ],
+                  Text('Biblioteca UdeC',
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w700, color: esquema.primary)),
+                  const SizedBox(height: 4),
+                  Text('Inicia sesión para administrar tus libros',
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.bodyMedium
+                          ?.copyWith(color: esquema.onSurfaceVariant)),
                   const SizedBox(height: 24),
-                  FilledButton(onPressed: _entrar, child: const Text('Entrar')),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Form(
+                        key: _formKey,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextFormField(
+                              controller: _correo,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Correo',
+                                hintText: 'usuario@ucol.mx',
+                                prefixIcon: Icon(Icons.email_outlined),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) {
+                                  return 'El correo es obligatorio';
+                                }
+                                if (!RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$')
+                                    .hasMatch(v.trim())) {
+                                  return 'Formato de correo no válido';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: _password,
+                              obscureText: _ocultar,
+                              textInputAction: TextInputAction.done,
+                              decoration: InputDecoration(
+                                labelText: 'Contraseña',
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                suffixIcon: IconButton(
+                                  tooltip: _ocultar
+                                      ? 'Mostrar contraseña'
+                                      : 'Ocultar contraseña',
+                                  icon: Icon(_ocultar
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined),
+                                  onPressed: () =>
+                                      setState(() => _ocultar = !_ocultar),
+                                ),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.isEmpty) {
+                                  return 'La contraseña es obligatoria';
+                                }
+                                if (v.length < 6) return 'Mínimo 6 caracteres';
+                                return null;
+                              },
+                              onFieldSubmitted: (_) => _entrar(),
+                            ),
+                            if (_error != null) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: esquema.errorContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.error_outline,
+                                        color: esquema.onErrorContainer),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(_error!,
+                                          style: TextStyle(
+                                              color: esquema.onErrorContainer,
+                                              fontWeight: FontWeight.w500)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 24),
+                            FilledButton.icon(
+                              onPressed: _entrar,
+                              icon: const Icon(Icons.login),
+                              label: const Text('Entrar'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: ActionChip(
+                      avatar: Icon(Icons.bolt, color: esquema.secondary),
+                      label: const Text('Autocompletar demo'),
+                      onPressed: _autocompletarDemo,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text('Usuario de prueba: $_correoDemo / $_passwordDemo',
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.bodySmall
+                          ?.copyWith(color: esquema.onSurfaceVariant)),
                 ],
               ),
             ),

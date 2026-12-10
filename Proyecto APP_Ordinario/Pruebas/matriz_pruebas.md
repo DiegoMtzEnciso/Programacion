@@ -17,7 +17,7 @@ Los casos marcados **Pendiente** no se han ejecutado todavía; hay que correrlos
 | CP-06 | Lista vacía | Entrar con la base sin registros | Mensaje "No hay libros, agrega el primero" | Se muestra el mensaje y el botón Agregar | Sí |
 | CP-07 | Agregar sin título | Agregar → Guardar con el formulario vacío | No guarda; "Este campo es obligatorio" en título, autor y editorial, y mensajes en clasificación y fecha | No guarda; se muestran los 5 mensajes | Sí |
 | CP-08 | Fecha futura | Abrir el selector de fecha | Los días posteriores a hoy no se pueden elegir | Los días 11 a 31 de diciembre de 2026 aparecen deshabilitados | Sí |
-| CP-09 | Buscar API con internet | Título "The Hobbit" → "Buscar datos por título (API)" | Llena título, autor y editorial; aviso "Datos completados desde la API" | Título "The Hobbit", autor "J.R.R. Tolkien", editorial "Izd-vo AST" y aviso mostrado (aprobado tras corregir el problema P-03 de la bitácora) | Sí |
+| CP-09 | Buscar API con internet | Título "The Hobbit" → "Buscar en Open Library" | Llena título, autor y editorial; aviso "Datos completados desde la API" | Título "The Hobbit", autor "J.R.R. Tolkien", editorial "Izd-vo AST" y aviso mostrado (aprobado tras corregir el problema P-03 de la bitácora) | Sí |
 | CP-10 | Buscar API sin internet | Activar modo avión, título "El principito" → buscar | Usa el respaldo `assets/libros_ejemplo.json`: autor "Antoine de Saint-Exupéry", editorial "Reynal & Hitchcock" | Pendiente: no se ha podido cortar la red en el entorno de prueba | Pendiente |
 | CP-11 | Agregar completo | Llenar los 6 campos (Novela, fecha 2026-12-02) → Guardar | Regresa a la lista y aparece el libro con autor · clasificación | Regresa a la lista; aparece "The Hobbit – J.R.R. Tolkien · Novela" | Sí |
 | CP-12 | Buscador de la lista | Escribir "zzz" y luego "hob" | "zzz": "Ningún libro coincide con la búsqueda"; "hob": aparece The Hobbit | Resultado igual al esperado | Sí |
@@ -27,5 +27,7 @@ Los casos marcados **Pendiente** no se han ejecutado todavía; hay que correrlos
 | CP-16 | Persistencia al reiniciar (web) | Cerrar la pestaña, abrir una nueva, iniciar sesión | El libro editado sigue en la lista | Sigue "The Hobbit · Juvenil" | Sí |
 | CP-17 | Persistencia al reiniciar (Android) | Cerrar la app desde recientes, abrirla e iniciar sesión | Los libros siguen en la lista | Pendiente: ejecutar en el celular con el APK | Pendiente |
 | CP-18 | Modelo Libro | `flutter test` | `toMap` → `fromMap` conserva los 6 campos y hay 6 clasificaciones | All tests passed (1/1) | Sí |
+| CP-19 | Filtro por clasificación (interfaz rediseñada) | Con "The Hobbit" (Novela), tocar el chip "Infantil" y luego "Limpiar filtros" | "Infantil": "Ningún libro coincide con la búsqueda" y contador en 0; "Limpiar filtros" vuelve a "Todas" | Resultado igual al esperado | Sí |
+| CP-20 | Autocompletar demo | Tocar "Autocompletar demo" y luego Entrar | Llena demo@ucol.mx / Demo1234 y entra a "Mis libros" | Llena ambos campos y entra | Sí |
 
-**Resumen:** 16 de 18 casos aprobados; 2 pendientes (CP-10 y CP-17), que se ejecutan en el dispositivo Android.
+**Resumen:** 18 de 20 casos aprobados; 2 pendientes (CP-10 y CP-17), que se ejecutan en el dispositivo Android. CP-01 a CP-18 se ejecutaron con la primera interfaz; después del rediseño (P-06) se repitieron login, agregar con API, filtro y confirmación de eliminar (CP-04, CP-05, CP-06, CP-09, CP-11, CP-14, CP-19 y CP-20) con el mismo resultado.
