@@ -25,8 +25,8 @@ Dependencias (ya declaradas en `pubspec.yaml`): `sqflite`, `sqflite_common_ffi_w
 ## Instalación
 
 ```bash
-git clone https://github.com/DiegoMtzEnciso/pequena-app-biblioteca.git
-cd pequena-app-biblioteca
+git clone https://github.com/DiegoMtzEnciso/Programacion.git
+cd Programacion
 flutter pub get
 ```
 
